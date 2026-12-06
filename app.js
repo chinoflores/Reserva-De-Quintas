@@ -145,7 +145,7 @@ function renderSide() {
   $('#prox').innerHTML = up.length ? up.map(r => {
     const q = qById(r.quinta_id), sd = saldo(r);
     return `<button type="button" class="card" style="--c:${qColor(q)}" data-r="${esc(r.id)}">
-      <span class="when">${esc(short(r.fecha))} · ${esc(hm(r.hora_inicio))} a ${esc(hm(r.hora_fin))}</span>${r.estado === 'consulta' ? '<span class="tag">Consulta</span>' : ''}
+      <span class="when">${esc(short(r.fecha))} · ${esc(hm(r.hora_inicio))} a ${esc(hm(r.hora_fin))}</span>${r.estado === 'consulta' ? '<span class="tag">Consulta</span>' : ''}${r.creado_por === 'web' ? '<span class="tag web">Pedido web</span>' : ''}
       <span class="line"><span>${esc(r.nombre)}</span>${sd > 0 ? `<span class="debe">Debe ${money(sd)}</span>` : (Number(r.total) ? '<span class="ok">Pagado</span>' : '')}</span>
       <small>${esc(q?.nombre || 'Sin quinta')}${r.personas ? ' · ' + esc(r.personas) + ' personas' : ''}${r.telefono ? ' · ' + esc(r.telefono) : ''}</small></button>`;
   }).join('') : `<div class="empty">No hay turnos próximos.${canWrite() ? ' Tocá un día del calendario para cargar el primero.' : ''}</div>`;
@@ -179,7 +179,7 @@ function openR(r, fecha) {
   if (!st.q.length) { toast('Primero hay que cargar una quinta.'); return; }
   st.editR = r ? r.id : null; st.confirmDel = false;
   const w = canWrite();
-  $('#fRt').textContent = r ? (w ? 'Editar turno' : 'Turno') : 'Nuevo turno';
+  $('#fRt').textContent = r ? (r.creado_por === 'web' && r.estado === 'consulta' ? 'Pedido desde la web' : (w ? 'Editar turno' : 'Turno')) : 'Nuevo turno';
   $('#r_q').innerHTML = st.q.map(q => `<option value="${esc(q.id)}">${esc(q.nombre)}</option>`).join('');
   const firstOpen = st.q.find(q => q.estado === 'Alquilando') || st.q[0];
   $('#r_q').value = r ? r.quinta_id : firstOpen.id;

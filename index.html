@@ -79,6 +79,7 @@ button{font:inherit;cursor:pointer}
 .debe{color:var(--danger);font-weight:600;white-space:nowrap}
 .ok{color:var(--mute);white-space:nowrap;font-size:14px}
 .tag{font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;background:var(--sun);color:#1b1500;margin-left:6px}
+.tag.web{background:#1593c2;color:#fff}
 .empty{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--mute)}
 .note{background:var(--panel);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:12px;color:var(--mute)}
 details.help{margin-top:24px;border-top:1px solid var(--line);padding-top:14px}
@@ -214,6 +215,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--band);outline-of
         <h3>Quintas</h3>
         <div id="qlist"></div>
         <button type="button" class="btn ghost" id="addq" style="margin-top:12px">+ Agregar quinta</button>
+        <h3 style="margin-top:36px">Página para clientes</h3>
+        <p class="note">Este es el link para pasarles a los clientes. Muestra solo libre u ocupado: nunca nombres ni precios. Los pedidos llegan acá como «Consulta» con la etiqueta «Pedido web».</p>
+        <p><a href="reservar.html" target="_blank" rel="noopener" style="color:inherit;font-weight:600;overflow-wrap:anywhere">chinoflores.github.io/Reserva-De-Quintas/reservar.html</a></p>
         <h3 style="margin-top:36px">Copia de seguridad</h3>
         <p class="note">Baja todos los turnos, incluidos los pasados y los cancelados, a un archivo de Excel. Conviene hacerlo una vez por mes y guardarlo en tu Drive.</p>
         <button type="button" class="btn save" id="export">Exportar a Excel</button>

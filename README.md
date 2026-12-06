@@ -46,7 +46,16 @@ Entrá a la app, tocá **Familia y quintas** y agregá el mail de Google de cada
 
 Quitar a alguien es inmediato. Siempre queda al menos un administrador: la base no deja sacar al último.
 
-### 5. Ponerla en el celular
+### 5. Página pública para clientes
+1. En Supabase → SQL Editor, corré `supabase/02-pagina-publica.sql`.
+2. En `config.js`, dentro de `publico`, completá `whatsapp` (ej. `5491155551234`) y `contacto` (el nombre de quien atiende).
+3. El link para clientes es `https://chinoflores.github.io/Reserva-De-Quintas/reservar.html`.
+
+La página muestra solo libre u ocupado por día. Un día se ocupa cuando hay un turno **confirmado** entre las 10 y las 19; las consultas sin seña no lo ocupan. Los pedidos entran en la app familiar como «Consulta» con la etiqueta «Pedido web». Solo se muestran las quintas en estado «Alquilando».
+
+Las fotos están en `fotos/` y se eligen en `config.js` (`publico.fotos`, según el número de orden de cada quinta).
+
+### 6. Ponerla en el celular
 - **Android (Chrome):** abrir el link → tres puntitos → «Agregar a la pantalla principal» o «Instalar app».
 - **iPhone (Safari):** abrir el link → botón compartir → «Agregar a inicio».
 
@@ -63,4 +72,8 @@ Quitar a alguien es inmediato. Siempre queda al menos un administrador: la base 
 - `app.js`: lógica (ingreso, calendario, turnos, familia).
 - `config.js`: dirección de Supabase, clave pública y turnos rápidos.
 - `supabase/schema.sql`: tablas, permisos y datos iniciales.
+- `supabase/02-pagina-publica.sql`: funciones que usa la página pública.
+- `reservar.html`, `fotos/`: página para clientes.
+- `privacidad.html`: política de privacidad (la pide Google).
+- `.github/workflows/mantener-activa.yml`: tarea que evita que Supabase pause la base.
 - `manifest.webmanifest`, `sw.js`, `icons/`: lo que la hace instalable como app.
