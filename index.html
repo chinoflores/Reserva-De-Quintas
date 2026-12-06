@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Reservas Quintas</title>
+<meta name="theme-color" content="#1d6b3c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quintas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1813);--ink:light-dark(#10231a,#e6f0ea);--mute:light-dark(#5a6c62,#9cb0a4);--line:light-dark(#dce5df,#25372d);--panel:light-dark(#f2f6f3,#15231b);--wkend:light-dark(#f7faf8,#122019);--band:light-dark(#1d6b3c,#174f2f);--sun:#f2b705;--danger:light-dark(#b42318,#ff8f80);--field:light-dark(#ffffff,#0f1b15)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.band{background:var(--band);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:22px}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+.band h1{font-size:clamp(30px,4.4vw,46px);font-weight:800}
+.who{display:flex;align-items:center;gap:10px;font-size:14px;color:#d6eadd}
+.who button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:99px;padding:8px 14px;min-height:40px}
+.tabs{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+.tabs a{color:#d6eadd;text-decoration:none;padding:8px 14px;border-radius:99px;font-weight:600;font-size:15px}
+.tabs a[aria-current=page]{background:#fff;color:var(--band)}
+.btn{border:0;border-radius:10px;padding:11px 16px;font-weight:600;min-height:44px}
+.sun{background:var(--sun);color:#1b1500}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.ghost:hover{background:var(--panel)}
+.save{background:var(--band);color:#fff}
+.del{background:transparent;border:1px solid var(--danger);color:var(--danger)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-top:18px}
+.fig{border-top:2px solid rgba(255,255,255,.35);padding-top:8px}
+.fig b{display:block;font:700 clamp(22px,3vw,30px)/1.1 Outfit,sans-serif;white-space:nowrap}
+.fig span{font-size:14px;color:#d6eadd}
+.main{display:grid;gap:28px;padding-block:24px 48px}
+@media(min-width:980px){.main{grid-template-columns:minmax(0,1fr) 340px}}
+.calhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between;margin-bottom:12px}
+.calhead h2{font-size:30px;text-transform:capitalize}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+.nav button{min-width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px}
+.nav .hoy{padding:0 14px;font-size:15px}
+.nav .sun{border:0;font-size:15px;padding:0 14px;background:var(--sun);color:#1b1500;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:6px 12px;min-height:36px;font-size:14px}
+.chip.off{opacity:.45;text-decoration:line-through}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font-size:13px;color:var(--mute);padding-bottom:6px}
+.wd span{padding-left:6px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.day{border-top:1px solid var(--line);min-height:104px;padding:6px 4px 8px;cursor:pointer}
+.day.we{background:var(--wkend)}
+.day:hover{background:var(--panel)}
+.day.out .n{opacity:.4}
+.day.past{opacity:.7}
+.n{font-size:14px;font-weight:600;padding:0 4px 4px;display:block;font-variant-numeric:tabular-nums}
+.day.today .n span{background:var(--band);color:#fff;border-radius:99px;padding:1px 7px}
+.pill{display:block;background:var(--c);color:#fff;border-radius:6px;padding:2px 6px;margin-bottom:3px;font-size:13px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill b{font-weight:600;font-variant-numeric:tabular-nums}
+.pill.consulta{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.3) 0 6px,transparent 6px 12px)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:22px;height:12px;border-radius:3px;background:var(--mute);vertical-align:-1px;margin-right:6px}
+.legend i.c{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.5) 0 4px,transparent 4px 8px)}
+.side h3,.fam h3{font-size:22px;margin-bottom:12px}
+.list{display:grid;gap:10px}
+.card{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:12px 14px;color:var(--ink)}
+.card .when{font-weight:600}
+.card .line{display:flex;justify-content:space-between;gap:10px;margin-top:2px}
+.card small{color:var(--mute);font-size:13px}
+.debe{color:var(--danger);font-weight:600;white-space:nowrap}
+.ok{color:var(--mute);white-space:nowrap;font-size:14px}
+.tag{font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;background:var(--sun);color:#1b1500;margin-left:6px}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--mute)}
+.note{background:var(--panel);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:12px;color:var(--mute)}
+details.help{margin-top:24px;border-top:1px solid var(--line);padding-top:14px}
+details.help summary{cursor:pointer;font-weight:600}
+details.help ol{padding-left:20px;margin:8px 0;color:var(--mute);font-size:15px}
+.fam{display:grid;gap:32px;padding-block:24px 48px}
+@media(min-width:980px){.fam{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+.mrow,.qrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.mrow small,.qrow small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.mrow select{min-height:40px;margin:0;width:auto}
+.addm{display:grid;gap:10px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto auto;align-items:end;margin-top:16px}
+@media(max-width:700px){.addm{grid-template-columns:minmax(0,1fr)}}
+.addm label{margin:0}
+.link{background:none;border:0;padding:8px;color:var(--ink);text-decoration:underline}
+.gate{min-height:100svh;display:grid;place-items:center;background:var(--band);color:#fff;text-align:center;padding:24px}
+.gate .box{max-width:420px}
+.gate h1{font-size:clamp(34px,8vw,52px);font-weight:800;margin:18px 0 10px}
+.gate p{color:#d6eadd;margin:0 0 24px}
+.gate img{width:96px;height:96px;border-radius:22px}
+.google{display:inline-flex;align-items:center;gap:12px;background:#fff;color:#1f1f1f;border:0;border-radius:99px;padding:12px 22px;font-weight:600;font-size:17px;min-height:52px}
+.google svg{width:22px;height:22px}
+.gate .small{font-size:14px;color:#bcd8c6;margin-top:18px}
+.gate .out{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);margin-top:10px}
+.ov{position:fixed;inset:0;background:rgba(6,16,10,.55);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:max(24px,env(safe-area-inset-top,0px)) 12px 24px;z-index:10}
+.sheet{background:var(--bg);color:var(--ink);border-radius:16px;width:100%;max-width:560px;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.sheet h2{font-size:28px;margin-bottom:14px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:12px}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);min-height:44px}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--band);outline-offset:1px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+.presets button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:6px 12px;min-height:38px;font-size:14px}
+.presets button[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.calc{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--panel);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+.calc b{white-space:nowrap}
+.warn{background:light-dark(#fff4d6,#3a2f0c);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:6px}
+.acts div{display:flex;gap:10px;flex-wrap:wrap}
+.sw{display:flex;gap:10px;margin-top:6px}
+.sw input{display:none}
+.sw span{display:block;width:36px;height:36px;border-radius:50%;cursor:pointer;border:3px solid transparent}
+.sw input:checked+span{border-color:var(--ink)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:15px;z-index:20;max-width:calc(100% - 32px)}
+@media(max-width:600px){.day{min-height:64px;padding:4px 2px}.pill{font-size:0;height:7px;padding:0;margin-bottom:2px;border-radius:3px}.n{font-size:13px;padding:0 2px 3px}.wd span{padding-left:2px}.row2,.row3{grid-template-columns:minmax(0,1fr)}.calhead h2{font-size:24px}}
+</style>
+</head>
+<body>
+
+<div id="boot" class="gate"><div class="box"><img src="icons/icon-192.png" alt=""><h1>Quintas</h1><p>Cargando…</p></div></div>
+
+<div id="login" class="gate" hidden>
+  <div class="box">
+    <img src="icons/icon-192.png" alt="">
+    <h1>Reservas de las quintas</h1>
+    <p>El calendario de la familia. Entrá con tu cuenta de Google.</p>
+    <button class="google" id="gbtn" type="button">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+      Entrar con Google
+    </button>
+    <div class="small" id="loginMsg"></div>
+  </div>
+</div>
+
+<div id="denied" class="gate" hidden>
+  <div class="box">
+    <img src="icons/icon-192.png" alt="">
+    <h1>Todavía no tenés acceso</h1>
+    <p id="deniedMsg"></p>
+    <button class="btn out" id="out2" type="button">Entrar con otra cuenta</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header class="band pad">
+    <div class="wrap">
+      <div class="top">
+        <h1>Reservas de las quintas</h1>
+        <div class="who"><span id="me"></span><button type="button" id="out">Salir</button></div>
+      </div>
+      <nav class="tabs"><a href="#calendario" id="tabCal">Calendario</a><a href="#familia" id="tabFam" hidden>Familia y quintas</a></nav>
+      <div class="figs" id="figs"></div>
+    </div>
+  </header>
+
+  <main class="pad" id="vCal">
+    <div class="wrap main">
+      <section>
+        <div class="calhead">
+          <h2 id="mes">Calendario</h2>
+          <div class="nav">
+            <button type="button" id="prev" aria-label="Mes anterior">‹</button>
+            <button type="button" class="hoy" id="hoy">Hoy</button>
+            <button type="button" id="next" aria-label="Mes siguiente">›</button>
+            <button type="button" class="sun" id="nueva">+ Reserva</button>
+          </div>
+        </div>
+        <div id="msg"></div>
+        <div class="chips" id="chips"></div>
+        <div class="wd"><span>lun</span><span>mar</span><span>mié</span><span>jue</span><span>vie</span><span>sáb</span><span>dom</span></div>
+        <div class="grid" id="grid"></div>
+        <div class="legend"><span><i></i>Confirmada</span><span><i class="c"></i>Consulta, sin confirmar</span><span id="hint">Tocá un día para cargar un turno</span></div>
+      </section>
+      <aside class="side">
+        <h3>Próximos turnos</h3>
+        <div class="list" id="prox"></div>
+        <details class="help">
+          <summary>¿Cómo la pongo en el celular?</summary>
+          <p><b>Android (Chrome):</b></p>
+          <ol><li>Abrí este link en Chrome.</li><li>Tocá los tres puntitos de arriba a la derecha.</li><li>Elegí «Agregar a la pantalla principal» o «Instalar app».</li></ol>
+          <p><b>iPhone (Safari):</b></p>
+          <ol><li>Abrí este link en Safari.</li><li>Tocá el botón de compartir (el cuadradito con la flecha).</li><li>Elegí «Agregar a inicio».</li></ol>
+        </details>
+      </aside>
+    </div>
+  </main>
+
+  <main class="pad" id="vFam" hidden>
+    <div class="wrap fam">
+      <section>
+        <h3>Quién puede entrar</h3>
+        <p class="note">Agregá el mail de Google de cada persona. La próxima vez que abra la app y toque «Entrar con Google», ya va a poder ver todo. <b>Puede cargar</b>: crea y edita turnos. <b>Solo mirar</b>: ve el calendario. <b>Administrador</b>: además maneja esta lista.</p>
+        <div id="mlist"></div>
+        <form class="addm" id="fM" autocomplete="off">
+          <label>Mail de Google<input id="m_e" type="email" required placeholder="nombre@gmail.com"></label>
+          <label>Nombre<input id="m_n" maxlength="40" placeholder="Papá"></label>
+          <label>Permiso<select id="m_r"><option value="editor">Puede cargar</option><option value="viewer">Solo mirar</option><option value="admin">Administrador</option></select></label>
+          <button class="btn save" type="submit">Agregar</button>
+        </form>
+      </section>
+      <section>
+        <h3>Quintas</h3>
+        <div id="qlist"></div>
+        <button type="button" class="btn ghost" id="addq" style="margin-top:12px">+ Agregar quinta</button>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="ov" id="ovR" hidden>
+  <form class="sheet" id="fR" autocomplete="off">
+    <h2 id="fRt">Nuevo turno</h2>
+    <div class="row2">
+      <label>Quinta<select id="r_q" required></select></label>
+      <label>Día<input type="date" id="r_f" required></label>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div class="row2">
+      <label>Desde<input type="time" id="r_hi" required step="900"></label>
+      <label>Hasta<input type="time" id="r_hf" required step="900"></label>
+    </div>
+    <label>Nombre de quien reserva<input id="r_n" required maxlength="80" placeholder="Nombre y apellido"></label>
+    <div class="row3">
+      <label>Teléfono<input id="r_t" type="tel" maxlength="30"></label>
+      <label>DNI<input id="r_dni" maxlength="15" inputmode="numeric"></label>
+      <label>Personas<input id="r_p" type="number" min="0" max="300" inputmode="numeric"></label>
+    </div>
+    <div class="row2">
+      <label>Precio total ($)<input id="r_tot" type="number" min="0" step="1000" inputmode="numeric"></label>
+      <label>Pagado hasta ahora ($)<input id="r_pag" type="number" min="0" step="1000" inputmode="numeric"></label>
+    </div>
+    <div class="calc"><span id="r_dur">—</span><span>Falta cobrar <b id="r_saldo">$ 0</b></span></div>
+    <div class="row2">
+      <label>Estado<select id="r_e"><option value="consulta">Consulta, sin confirmar</option><option value="confirmada">Confirmada</option><option value="cancelada">Cancelada</option></select></label>
+      <label>¿Cómo nos encontró?<select id="r_o"><option value="">Sin dato</option><option>Facebook Marketplace</option><option>Mercado Libre</option><option>Recomendación</option><option>Ya vino antes</option><option>Otro</option></select></label>
+    </div>
+    <label>Notas<textarea id="r_no" maxlength="1000" placeholder="Cumpleaños, pedidos especiales…"></textarea></label>
+    <div class="warn" id="r_w" hidden></div>
+    <div class="acts">
+      <button type="button" class="btn del" id="r_del" hidden>Borrar</button>
+      <div><button type="button" class="btn ghost" id="r_x">Cerrar</button><button type="submit" class="btn save" id="r_s">Guardar</button></div>
+    </div>
+  </form>
+</div>
+
+<div class="ov" id="ovQ" hidden>
+  <form class="sheet" id="fQ" autocomplete="off">
+    <h2 id="fQt">Quinta</h2>
+    <label>Nombre<input id="q_n" required maxlength="40"></label>
+    <label>Estado<select id="q_e"><option>Alquilando</option><option>En obra</option><option>Pausada</option></select></label>
+    <label>Color en el calendario<div class="sw" id="q_c"></div></label>
+    <div class="acts"><span></span><div><button type="button" class="btn ghost" id="q_x">Cerrar</button><button type="submit" class="btn save">Guardar</button></div></div>
+  </form>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

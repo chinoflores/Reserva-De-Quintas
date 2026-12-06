@@ -1,0 +1,66 @@
+# Reservas de las quintas
+
+App web instalable para que la familia vea y cargue los turnos de las quintas.
+Se publica gratis con GitHub Pages y guarda los datos en Supabase.
+
+- **Página:** https://chinoflores.github.io/Reserva-De-Quintas/
+- **Datos:** proyecto de Supabase `cpxfnlzswylrixxfhdtw`
+- **Ingreso:** con cuenta de Google, solo para los mails cargados en la pantalla «Familia».
+
+## Puesta en marcha (una sola vez)
+
+### 1. Crear la base en Supabase
+1. Abrí `supabase/schema.sql` y cambiá `TU_MAIL@gmail.com` por tu mail de Google.
+2. En Supabase entrá en **SQL Editor → New query**, pegá el archivo entero y tocá **Run**.
+   Se crean las tablas, los permisos y las dos quintas de ejemplo, y quedás como administrador.
+   Si lo corrés de nuevo no se borra nada.
+
+### 2. Activar «Entrar con Google»
+**En Google Cloud** (console.cloud.google.com, con tu cuenta de Google):
+1. Creá un proyecto nuevo llamado `Quintas`.
+2. Andá a **Google Auth Platform** (o «APIs y servicios → Pantalla de consentimiento de OAuth»):
+   - Nombre de la app: `Reservas de las quintas`. Mail de asistencia: el tuyo.
+   - Público: **Externo**.
+   - En **Público**, tocá **Publicar app** para pasarla a *En producción*. Si queda en «Prueba», solo pueden entrar los mails que agregues como testers.
+3. En **Clientes** (o «Credenciales»), creá un **ID de cliente de OAuth** de tipo **Aplicación web**:
+   - Orígenes de JavaScript autorizados: `https://chinoflores.github.io`
+   - URI de redireccionamiento autorizados: `https://cpxfnlzswylrixxfhdtw.supabase.co/auth/v1/callback`
+4. Copiá el **ID de cliente** y el **Secreto del cliente**.
+
+**En Supabase:**
+1. **Authentication → Sign In / Providers → Google**: activalo y pegá el ID y el secreto.
+2. **Authentication → URL Configuration**:
+   - Site URL: `https://chinoflores.github.io/Reserva-De-Quintas/`
+   - Redirect URLs: agregá `https://chinoflores.github.io/Reserva-De-Quintas/`
+
+### 3. Publicar la página
+En GitHub, dentro del repo: **Settings → Pages → Build and deployment**:
+Source **Deploy from a branch**, rama **main**, carpeta **/ (root)**, **Save**.
+En uno o dos minutos la página queda en la dirección de arriba. Cada cambio que se sube a `main` se publica solo.
+
+### 4. Sumar a la familia
+Entrá a la app, tocá **Familia y quintas** y agregá el mail de Google de cada uno con su permiso:
+- **Administrador:** todo, más manejar esta lista.
+- **Puede cargar:** crea, edita y borra turnos.
+- **Solo mirar:** ve el calendario.
+
+Quitar a alguien es inmediato. Siempre queda al menos un administrador: la base no deja sacar al último.
+
+### 5. Ponerla en el celular
+- **Android (Chrome):** abrir el link → tres puntitos → «Agregar a la pantalla principal» o «Instalar app».
+- **iPhone (Safari):** abrir el link → botón compartir → «Agregar a inicio».
+
+## Cambios comunes
+- **Turnos rápidos** (Mañana, Tarde…): se editan en `config.js`, en la lista `turnos`.
+- **Nombre o color de una quinta:** desde la app, en «Familia y quintas».
+
+## Seguridad
+- La clave `sb_publishable_…` de `config.js` es pública por diseño. Nunca subas acá la clave `sb_secret_…` ni la contraseña de la base.
+- Los permisos viven en la base (Row Level Security): quien no está en la lista no ve ningún dato, aunque tenga el link.
+
+## Archivos
+- `index.html`: pantallas y estilos.
+- `app.js`: lógica (ingreso, calendario, turnos, familia).
+- `config.js`: dirección de Supabase, clave pública y turnos rápidos.
+- `supabase/schema.sql`: tablas, permisos y datos iniciales.
+- `manifest.webmanifest`, `sw.js`, `icons/`: lo que la hace instalable como app.
