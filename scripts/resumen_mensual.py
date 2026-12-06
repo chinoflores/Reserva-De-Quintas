@@ -29,8 +29,12 @@ from html import escape
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-URL = os.environ.get("SUPABASE_URL", "https://cpxfnlzswylrixxfhdtw.supabase.co").rstrip("/")
-KEY = os.environ.get("SUPABASE_SECRET_KEY", "")
+URL = os.environ.get("SUPABASE_URL", "https://cpxfnlzswylrixxfhdtw.supabase.co").strip().rstrip("/")
+# .strip(): al pegar un Secret es fácil que se cuele un Enter o un espacio al final.
+KEY = os.environ.get("SUPABASE_SECRET_KEY", "").strip()
+GMAIL_USER = os.environ.get("GMAIL_USER", "").strip()
+GMAIL_PASS = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
+MAIL_TO = os.environ.get("MAIL_TO", "").strip()
 DRY = os.environ.get("DRY_RUN") == "1"
 MAX_ADJUNTOS = 18 * 1024 * 1024  # Gmail acepta 25 MB; dejamos margen.
 
@@ -275,8 +279,8 @@ def main():
 
     msg = EmailMessage()
     msg["Subject"] = f"Quintas · Resumen de {nombre_mes}"
-    msg["From"] = os.environ.get("GMAIL_USER", "quintas@localhost")
-    msg["To"] = os.environ.get("MAIL_TO", msg["From"])
+    msg["From"] = GMAIL_USER or "quintas@localhost"
+    msg["To"] = ", ".join(x.strip() for x in (MAIL_TO or msg["From"]).split(",") if x.strip())
     msg.set_content(f"Resumen de {nombre_mes}.\n\n" + "\n".join(f"{a}: {plata(b) if isinstance(b, float) else b}" for a, b in filas_resumen))
     msg.add_alternative(html, subtype="html")
     for nombre, datos in adjuntos:
@@ -294,7 +298,7 @@ def main():
         port = int(os.environ.get("SMTP_PORT", "465"))
         if os.environ.get("SMTP_SSL", "1") == "1":
             with smtplib.SMTP_SSL(host, port) as s:
-                s.login(os.environ["GMAIL_USER"], os.environ["GMAIL_APP_PASSWORD"])
+                s.login(GMAIL_USER, GMAIL_PASS)
                 s.send_message(msg)
         else:
             with smtplib.SMTP(host, port) as s:
