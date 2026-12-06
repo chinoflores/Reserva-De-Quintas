@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ayuda · Reservas Quintas</title>
+<meta name="theme-color" content="#1d6b3c">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#10231a;--mute:#56695e;--line:#dce5df;--panel:#f2f6f3;--band:#1d6b3c;--sun:#f2b705;--pool:#1593c2}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#fff;color:var(--ink);font:18px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Outfit,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto}
+header{background:var(--band);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:24px}
+header h1{font-size:clamp(34px,6vw,48px);font-weight:800}
+header p{margin:8px 0 0;color:#d6eadd}
+.top{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.top a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:12px;font-weight:600;text-decoration:none;font-size:17px}
+.top .back{background:#fff;color:var(--band)}
+.top .print{background:rgba(255,255,255,.15);color:#fff}
+nav.idx{display:flex;flex-wrap:wrap;gap:8px;padding-block:18px;border-bottom:1px solid var(--line)}
+nav.idx a{background:var(--panel);color:var(--ink);text-decoration:none;border-radius:99px;padding:8px 14px;font-size:16px}
+section{padding-block:32px;border-bottom:1px solid var(--line);display:grid;gap:20px 36px;align-items:start}
+@media(min-width:820px){section.has{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+section h2{font-size:30px;margin-bottom:10px}
+section h2 span{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--band);color:#fff;font-size:22px;margin-right:10px;vertical-align:4px}
+ol{padding-left:24px;margin:0}
+ol li{margin-bottom:10px;padding-left:4px}
+b.btn{display:inline-block;background:var(--band);color:#fff;border-radius:8px;padding:0 8px;font-weight:600;font-size:16px}
+b.wa{display:inline-block;background:#25d366;color:#06240f;border-radius:8px;padding:0 8px;font-weight:600;font-size:16px}
+b.box{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-weight:600;font-size:16px}
+.tip{background:#fff4d6;border-radius:12px;padding:12px 16px;margin-top:14px;font-size:17px}
+figure{margin:0;background:var(--panel);border-radius:16px;padding:12px}
+figure img{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 1px 0 var(--line)}
+figure figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.leg{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.leg li{display:flex;align-items:center;gap:12px}
+.leg i{flex:none;width:56px;height:14px;border-radius:4px;background:var(--pool)}
+.leg i.c{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.4) 0 6px,transparent 6px 12px)}
+footer{padding-block:28px calc(28px + env(safe-area-inset-bottom,0px));color:var(--mute);font-size:15px}
+</style>
+</head>
+<body>
+
+<header class="pad">
+  <div class="wrap">
+    <h1>Cómo se usa la app</h1>
+    <p>Lo que hay que hacer en cada caso, paso a paso. Las imágenes son de ejemplo.</p>
+    <div class="top"><a class="back" href="./">← Volver a la app</a><a class="print" href="imprimir.html">Hoja para imprimir</a></div>
+  </div>
+</header>
+
+<div class="pad"><nav class="wrap idx" aria-label="Temas">
+  <a href="#entrar">Entrar</a><a href="#consulta">Llegó una consulta</a><a href="#turno">Cargar un turno</a><a href="#pago">Registrar un pago</a><a href="#deposito">Devolver el depósito</a><a href="#colores">Los colores</a><a href="#problemas">Si algo no anda</a>
+</nav></div>
+
+<main class="pad"><div class="wrap">
+
+<section id="entrar">
+  <div>
+    <h2><span>1</span>Entrar</h2>
+    <ol>
+      <li>Tocá el ícono verde de la casita que dice <b>Quintas</b> en el celular.</li>
+      <li>Si te pide entrar, tocá <b class="box">Entrar con Google</b> y elegí tu cuenta.</li>
+      <li>Listo. La próxima vez entra directo, sin pedir nada.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="consulta" class="has">
+  <div>
+    <h2><span>2</span>Llegó una consulta</h2>
+    <ol>
+      <li>Arriba de todo aparece un recuadro celeste: <b>Consultas por responder</b>.</li>
+      <li>Tocá <b class="wa">WhatsApp</b> para escribirle a la persona. El saludo ya está escrito.</li>
+      <li>Si arreglan, tocá <b class="btn">Abrir</b>.</li>
+      <li>Tocá <b class="box">Usar</b> al lado de «Precio de lista» para cargar el precio.</li>
+      <li>Cuando te pague la seña, registrala en <b>Pagos</b> (mirá el punto 4). El turno queda confirmado solo.</li>
+      <li>Si no va: en <b>Estado</b> elegí <b>Cancelada</b> y tocá <b class="btn">Guardar</b>.</li>
+    </ol>
+    <p class="tip">Mientras sea consulta, el día sigue figurando libre en la página para clientes. Se ocupa cuando paga la seña.</p>
+  </div>
+  <div style="display:grid;gap:16px">
+    <figure><img src="ayuda/1-consultas.jpg" alt="Recuadro celeste con una consulta, botones WhatsApp y Abrir" width="704" height="518" loading="lazy"><figcaption>El recuadro de consultas.</figcaption></figure>
+    <figure><img src="ayuda/3-precio.jpg" alt="Precio de lista con el botón Usar" width="716" height="412" loading="lazy"><figcaption>El botón «Usar» completa el precio.</figcaption></figure>
+  </div>
+</section>
+
+<section id="turno" class="has">
+  <div>
+    <h2><span>3</span>Cargar un turno que te pidieron por teléfono</h2>
+    <ol>
+      <li>Tocá el día en el calendario, o el botón amarillo <b class="box">+ Reserva</b>.</li>
+      <li>En <b>Cuándo</b>, tocá <b class="box">Turno 10 a 19</b>.</li>
+      <li>Si se quedan varios días, poné en <b>Desde</b> el día y la hora de entrada, y en <b>Hasta</b> el día y la hora de salida.</li>
+      <li>Completá nombre, teléfono y cuántos son.</li>
+      <li>Tocá <b class="btn">Guardar</b>.</li>
+    </ol>
+    <p class="tip">Si el turno se pisa con otro, la app te avisa antes de guardar.</p>
+  </div>
+  <figure><img src="ayuda/2-cuando.jpg" alt="Recuadro Cuándo con desde, hasta y el botón Turno 10 a 19" width="644" height="504" loading="lazy"><figcaption>Desde y hasta, con día y hora.</figcaption></figure>
+</section>
+
+<section id="pago" class="has">
+  <div>
+    <h2><span>4</span>Registrar un pago</h2>
+    <ol>
+      <li>Abrí el turno y bajá hasta <b>Pagos y comprobantes</b>.</li>
+      <li>En <b>Qué es</b> elegí: Seña, Saldo o Depósito.</li>
+      <li>En <b>Cómo</b> elegí: Transferencia, Mercado Pago o Efectivo.</li>
+      <li>El <b>Monto</b> ya aparece. Si no es ese, corregilo.</li>
+      <li>Si fue transferencia, tocá <b>Comprobante</b> y elegí la captura de la galería.</li>
+      <li>Tocá <b class="box">+ Registrar pago</b>.</li>
+    </ol>
+    <p class="tip"><b>Si te mandaron el comprobante por WhatsApp:</b> primero dejá apretada la imagen en WhatsApp y tocá <b>Guardar</b>. Así queda en la galería.<br><b>Efectivo:</b> no hace falta foto.</p>
+  </div>
+  <figure><img src="ayuda/4-pagos.jpg" alt="Sección Pagos y comprobantes con un pago de seña registrado" width="644" height="696" loading="lazy"><figcaption>Cada pago queda anotado con su comprobante.</figcaption></figure>
+</section>
+
+<section id="deposito" class="has">
+  <div>
+    <h2><span>5</span>Al otro día del turno: el depósito</h2>
+    <ol>
+      <li>Aparece un recuadro amarillo: <b>Depósitos para devolver</b>.</li>
+      <li>Revisá la casa.</li>
+      <li>Si está todo bien, devolvé la plata y tocá <b class="btn">Devuelto</b>.</li>
+      <li>Si se rompió algo, tocá <b class="box">Retener</b> y anotá qué pasó y cuánto te quedaste.</li>
+    </ol>
+  </div>
+  <figure><img src="ayuda/5-deposito.jpg" alt="Recuadro amarillo con un depósito para devolver" width="704" height="432" loading="lazy"><figcaption>El recuadro amarillo del depósito.</figcaption></figure>
+</section>
+
+<section id="colores" class="has">
+  <div>
+    <h2><span>6</span>Los colores del calendario</h2>
+    <ul class="leg">
+      <li><i></i>Barra llena: turno confirmado (ya pagó la seña).</li>
+      <li><i class="c"></i>Barra rayada: consulta, todavía sin seña.</li>
+      <li><i style="background:#e0663a"></i>Cada quinta tiene su color.</li>
+    </ul>
+    <p class="tip">Tocá cualquier barra para ver el turno completo.</p>
+  </div>
+  <figure><img src="ayuda/0-calendario.jpg" alt="Calendario del mes con barras de turnos" width="704" height="644" loading="lazy"><figcaption>En el celular, cada turno es una barrita en su día.</figcaption></figure>
+</section>
+
+<section id="problemas">
+  <div>
+    <h2><span>7</span>Si algo no anda</h2>
+    <ol>
+      <li>Cerrá la app y abrila de nuevo.</li>
+      <li>Fijate que el celular tenga internet.</li>
+      <li>Si sigue igual, sacale una captura a la pantalla y mandásela a Lucas.</li>
+    </ol>
+  </div>
+</section>
+
+</div></main>
+
+<footer class="pad"><div class="wrap"><a href="./" style="color:inherit">← Volver a la app</a></div></footer>
+</body>
+</html>

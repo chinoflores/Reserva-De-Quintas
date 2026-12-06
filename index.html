@@ -28,7 +28,8 @@ button{font:inherit;cursor:pointer}
 .top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
 .band h1{font-size:clamp(30px,4.4vw,46px);font-weight:800}
 .who{display:flex;align-items:center;gap:10px;font-size:14px;color:#d6eadd}
-.who button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:99px;padding:8px 14px;min-height:40px}
+.who button,.who a.help{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:99px;padding:8px 14px;min-height:40px;text-decoration:none;display:inline-flex;align-items:center;font-size:14px}
+.who a.help{background:#fff;color:var(--band);font-weight:600}
 .tabs{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
 .tabs a{color:#d6eadd;text-decoration:none;padding:8px 14px;border-radius:99px;font-weight:600;font-size:15px}
 .tabs a[aria-current=page]{background:#fff;color:var(--band)}
@@ -155,7 +156,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--band);outline-of
 .sw span{display:block;width:36px;height:36px;border-radius:50%;cursor:pointer;border:3px solid transparent}
 .sw input:checked+span{border-color:var(--ink)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:15px;z-index:20;max-width:calc(100% - 32px)}
-@media(max-width:600px){.day{min-height:64px;padding:4px 2px}.pill{font-size:0;height:7px;padding:0;margin-bottom:2px;border-radius:3px}.n{font-size:13px;padding:0 2px 3px}.wd span{padding-left:2px}.row2,.row3{grid-template-columns:minmax(0,1fr)}.row2.keep{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}.row3.keep3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.calhead h2{font-size:24px}}
+@media(max-width:600px){.day{min-height:64px;padding:4px 2px}.pill{font-size:0;height:7px;padding:0;margin-bottom:2px;border-radius:3px}.n{font-size:13px;padding:0 2px 3px}.wd span{padding-left:2px}.row2,.row3{grid-template-columns:minmax(0,1fr)}.row2.keep{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}.row3.keep3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pago{grid-template-columns:minmax(0,1fr)}.pago .acts2{justify-content:flex-start}.calhead h2{font-size:24px}}
 </style>
 </head>
 <body>
@@ -189,7 +190,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--band);outline-of
     <div class="wrap">
       <div class="top">
         <h1>Reservas de las quintas</h1>
-        <div class="who"><span id="me"></span><button type="button" id="out">Salir</button></div>
+        <div class="who"><span id="me"></span><a class="help" href="ayuda.html">Ayuda</a><button type="button" id="out">Salir</button></div>
       </div>
       <nav class="tabs"><a href="#calendario" id="tabCal">Calendario</a><a href="#familia" id="tabFam" hidden>Familia y quintas</a></nav>
       <div class="figs" id="figs"></div>

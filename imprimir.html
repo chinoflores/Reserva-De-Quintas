@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hoja para imprimir · Reservas Quintas</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:12mm}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#e9eeeb;color:#10231a;font:15pt/1.4 Inter,system-ui,sans-serif}
+.hoja{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:12mm;display:flex;flex-direction:column;gap:6mm}
+h1,h2{font-family:Outfit,system-ui,sans-serif;margin:0;letter-spacing:-.01em;line-height:1.1}
+.cab{display:flex;align-items:center;gap:5mm;border-bottom:1.5mm solid #1d6b3c;padding-bottom:4mm}
+.cab img{width:20mm;height:20mm;border-radius:4mm}
+.cab h1{font-size:28pt}
+.cab p{margin:1mm 0 0;font-size:13pt;color:#3d5046}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:5mm;flex:1}
+.caja{border:.6mm solid #b9c9bf;border-radius:4mm;padding:5mm 6mm}
+.caja h2{font-size:19pt;margin-bottom:3mm;display:flex;align-items:center;gap:3mm}
+.caja h2 i{display:inline-block;width:6mm;height:6mm;border-radius:50%}
+.caja ol{margin:0;padding-left:6mm}
+.caja li{margin-bottom:2mm}
+b.k{background:#1d6b3c;color:#fff;border-radius:1.5mm;padding:0 1.5mm;font-weight:600}
+b.v{background:#25d366;color:#06240f;border-radius:1.5mm;padding:0 1.5mm;font-weight:600}
+b.o{border:.4mm solid #9fb3a7;border-radius:1.5mm;padding:0 1.5mm;font-weight:600}
+.pie{display:flex;justify-content:space-between;gap:6mm;align-items:center;background:#fff4d6;border-radius:4mm;padding:4mm 6mm;font-size:14pt}
+.pie b{font-size:16pt}
+.acc{text-align:center;margin:16px}
+.acc button{font:600 16px Inter,sans-serif;background:#1d6b3c;color:#fff;border:0;border-radius:10px;padding:12px 22px;cursor:pointer}
+.acc a{margin-left:14px;color:#1d6b3c}
+@media screen and (max-width:820px){.hoja{width:auto;min-height:0;margin:0;padding:18px}.grid{grid-template-columns:1fr}}
+@media print{body{background:#fff}.hoja{margin:0;width:auto;min-height:0;height:272mm;padding:0}.acc{display:none}}
+</style>
+</head>
+<body>
+<div class="acc"><button type="button" onclick="window.print()">Imprimir</button><a href="ayuda.html">Volver a la ayuda</a></div>
+<div class="hoja">
+  <div class="cab">
+    <img src="icons/icon-192.png" alt="">
+    <div><h1>App de las quintas: lo básico</h1><p>Se abre con el ícono verde «Quintas» del celular.</p></div>
+  </div>
+  <div class="grid">
+    <div class="caja">
+      <h2><i style="background:#1593c2"></i>Llegó una consulta</h2>
+      <ol>
+        <li>Aparece arriba, en el recuadro <b>celeste</b>.</li>
+        <li><b class="v">WhatsApp</b> para hablar con la persona.</li>
+        <li>Si arreglan: <b class="k">Abrir</b> → <b class="o">Usar</b> el precio.</li>
+        <li>Si no va: Estado <b>Cancelada</b> → <b class="k">Guardar</b>.</li>
+      </ol>
+    </div>
+    <div class="caja">
+      <h2><i style="background:#2f9e5a"></i>Me pagaron</h2>
+      <ol>
+        <li>Abrí el turno → <b>Pagos y comprobantes</b>.</li>
+        <li>Elegí <b>qué es</b> (seña, saldo, depósito) y <b>cómo</b> (transferencia, efectivo).</li>
+        <li>Si es transferencia, adjuntá la captura.</li>
+        <li><b class="o">+ Registrar pago</b>.</li>
+      </ol>
+    </div>
+    <div class="caja">
+      <h2><i style="background:#f2b705"></i>Al otro día del turno</h2>
+      <ol>
+        <li>Aparece el recuadro <b>amarillo</b> del depósito.</li>
+        <li>Revisá la casa.</li>
+        <li>Todo bien: devolvé la plata → <b class="k">Devuelto</b>.</li>
+        <li>Algo roto: <b class="o">Retener</b> y anotá qué pasó.</li>
+      </ol>
+    </div>
+    <div class="caja">
+      <h2><i style="background:#e0663a"></i>Me pidieron por teléfono</h2>
+      <ol>
+        <li>Tocá el día en el calendario.</li>
+        <li><b class="o">Turno 10 a 19</b>, o desde/hasta si se quedan varios días.</li>
+        <li>Nombre, teléfono y cuántos son.</li>
+        <li><b class="k">Guardar</b>.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="pie"><span><b>Rayado</b> = consulta sin seña · <b>Lleno</b> = confirmado</span><span>¿Algo no anda? Captura de pantalla → <b>Lucas</b></span></div>
+</div>
+</body>
+</html>

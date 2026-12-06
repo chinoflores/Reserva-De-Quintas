@@ -66,7 +66,16 @@ La página pública marca ocupado cada día cuyo horario de 10 a 19 toca un turn
 ### 8. Pagos y comprobantes
 Corré `supabase/05-pagos.sql`. En cada turno se registran los pagos (seña, saldo, depósito, devolución) con su medio (efectivo, transferencia, Mercado Pago) y, si hay, la foto o PDF del comprobante. Las fotos se achican solas (unos 200 KB cada una) y se guardan en un espacio privado de Supabase (1 GB gratis). Registrar una seña suma a lo pagado y confirma el turno; registrar el depósito lo marca como cobrado.
 
-### 9. Ponerla en el celular
+### 9. Resumen mensual por mail
+El día 1 de cada mes a las 9, la tarea «Resumen mensual» manda un mail con el Excel del mes anterior, una copia completa de reservas y pagos (el respaldo) y un zip con los comprobantes del mes.
+1. Corré `supabase/06-resumen-mensual.sql` (da permiso de solo lectura a la tarea).
+2. En GitHub → Settings → Secrets and variables → Actions, cargá: `SUPABASE_SECRET_KEY`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `MAIL_TO`.
+3. Probalo en Actions → Resumen mensual → Run workflow (podés poner un mes, ej. `2026-12`).
+
+### 10. Manual
+`ayuda.html` (botón «Ayuda» en la app) e `imprimir.html` (una hoja A4 para la heladera). Las capturas de `ayuda/` son con datos de ejemplo.
+
+### 11. Ponerla en el celular
 - **Android (Chrome):** abrir el link → tres puntitos → «Agregar a la pantalla principal» o «Instalar app».
 - **iPhone (Safari):** abrir el link → botón compartir → «Agregar a inicio».
 
@@ -88,6 +97,9 @@ Corré `supabase/05-pagos.sql`. En cada turno se registran los pagos (seña, sal
 - `supabase/04-varios-dias.sql`: turnos y estadías de varios días.
 - `supabase/05-pagos.sql`: pagos y comprobantes.
 - `precios.js`: precios por mes y feriados de la página pública.
+- `ayuda.html`, `imprimir.html`, `ayuda/`: manual de uso.
+- `scripts/resumen_mensual.py`, `.github/workflows/resumen-mensual.yml`: resumen mensual por mail.
+- `supabase/06-resumen-mensual.sql`: permiso de lectura para el resumen.
 - `reservar.html`, `fotos/`: página para clientes.
 - `privacidad.html`: política de privacidad (la pide Google).
 - `.github/workflows/mantener-activa.yml`: tarea que evita que Supabase pause la base.
