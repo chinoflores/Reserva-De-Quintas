@@ -60,6 +60,16 @@ section.band{padding-block:clamp(32px,5vw,56px)}
 .wd{font-size:13px;color:var(--mute);text-align:center;margin-bottom:6px}
 .d{aspect-ratio:1/1;border-radius:10px;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;background:transparent;color:var(--mute);padding:0}
 .d small{font-size:11px;font-weight:500;line-height:1.1}
+.d.libre small{font-weight:600}
+.price{font-size:16px;color:var(--ink);margin:-10px 0 16px}
+.price b{font-family:Outfit,sans-serif;font-size:22px;color:var(--green)}
+.tarifas{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(17em,1fr))}
+.tarifa{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:#fff}
+.tarifa h3{font-size:24px;margin-bottom:10px}
+.tarifa .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.tarifa .row b{font-family:Outfit,sans-serif;font-size:24px;white-space:nowrap}
+.tarifa .row span{color:var(--mute);font-size:15px}
+.depnote{margin-top:16px;background:var(--panel);border-radius:12px;padding:12px 16px;font-size:15px}
 .d.libre{background:var(--green2);color:var(--green)}
 .d.libre:hover{outline:2px solid var(--green)}
 .d.ocupado{background:#eceeed;color:#9aa39e;text-decoration:line-through}
@@ -89,7 +99,7 @@ footer a{color:#fff}
 .lb img{max-width:100%;max-height:86svh;border-radius:8px}
 .lb p{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#ddd;font-size:15px;margin:0}
 .lb button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:99px;width:48px;height:48px;font-size:24px}
-@media(max-width:600px){.row2{grid-template-columns:minmax(0,1fr)}.d{font-size:15px}.d small{display:none}.wd,.days{gap:4px}}
+@media(max-width:600px){.row2{grid-template-columns:minmax(0,1fr)}.d{font-size:15px}.d small{font-size:10px;letter-spacing:-.02em}.d.ocupado small{display:none}.wd,.days{gap:4px}}
 </style>
 </head>
 <body>
@@ -136,6 +146,7 @@ footer a{color:#fff}
         <form id="f" autocomplete="on" novalidate>
           <h3>Pedí tu turno</h3>
           <div class="picked none" id="picked">Elegí un día libre en el calendario</div>
+          <div class="price" id="price" hidden></div>
           <label>Nombre y apellido<input id="f_n" name="name" autocomplete="name" required maxlength="80"></label>
           <div class="row2">
             <label>WhatsApp<input id="f_t" name="tel" type="tel" autocomplete="tel" required maxlength="30" placeholder="11 5555-1234"></label>
@@ -152,7 +163,7 @@ footer a{color:#fff}
           <label class="hp" aria-hidden="true">No completar<input id="f_web" tabindex="-1" autocomplete="off"></label>
           <div class="err" id="fErr" hidden></div>
           <button class="btn green" type="submit" id="fBtn" style="width:100%">Enviar pedido</button>
-          <p class="fine">Todavía no pagás nada. Te escribimos para confirmar, pasarte el precio y coordinar la seña y el depósito. La fecha queda reservada cuando se paga la seña.</p>
+          <p class="fine">Todavía no pagás nada. Te escribimos para confirmar y coordinar la seña y el depósito. La fecha queda reservada cuando se paga la seña.</p>
         </form>
         <div class="done" id="done" hidden>
           <h3>¡Recibimos tu pedido!</h3>
@@ -166,9 +177,18 @@ footer a{color:#fff}
   </div>
 </section>
 
+<section class="band pad" id="precios" hidden>
+  <div class="wrap">
+    <h2>Precios</h2>
+    <p class="lead">Precio por día, turno de 10 a 19 h. Para otros horarios o fechas, consultanos.</p>
+    <div class="tarifas" id="tarifas"></div>
+    <div class="depnote" id="depnote" hidden></div>
+  </div>
+</section>
+
 <div class="pad"><div class="wrap info">
   <div><b id="iHorario">Turno de 10 a 19 h</b><p>¿Necesitás otro horario? Consultanos.</p></div>
-  <div><b>Precio por WhatsApp</b><p>Depende del día y de cuántos sean. Te lo pasamos al confirmar.</p></div>
+  <div><b id="iPrecio">Precio por WhatsApp</b><p id="iPrecioTxt">Depende del día y de cuántos sean. Te lo pasamos al confirmar.</p></div>
   <div><b>Se reserva con seña</b><p>Tu pedido no te compromete. La fecha queda tuya cuando pagás la seña.</p></div>
   <div id="iDep"><b>Depósito de garantía</b><p id="iDepTxt"></p></div>
 </div></div>
@@ -178,6 +198,7 @@ footer a{color:#fff}
 <div class="lb" id="lb" hidden><img id="lbImg" alt=""><p id="lbTxt"></p><button type="button" id="lbX" aria-label="Cerrar">×</button></div>
 
 <script src="config.js"></script>
+<script src="precios.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 (() => {
@@ -197,10 +218,30 @@ const st = { quintas: [], ocupados: new Set(), q: null, y: now.getFullYear(), m:
 // Textos y WhatsApp
 $('#titulo').textContent = PUB.titulo || 'Quinta';
 $('#bajada').textContent = PUB.bajada || '';
-$('#horario').textContent = PUB.horario || '';
+const PR = window.PRECIOS || {}, PRE = PR.meses || [], FER = new Set(PR.feriados || []), DEPM = PR.deposito || 0;
+const plata = n => '$' + Number(n).toLocaleString('es-AR');
+const corto = n => '$' + (n % 1000 === 0 ? n / 1000 + 'k' : Number(n).toLocaleString('es-AR'));
+const DIAS_FINDE = [0, 5, 6];
+function precioDia(k) {
+  const t = PRE.find(p => p.mes === k.slice(0, 7)); if (!t) return null;
+  const finde = DIAS_FINDE.includes(parse(k).getDay()) || FER.has(k);
+  return { monto: finde ? t.finde : t.semana, finde, feriado: FER.has(k) };
+}
+const minPrecio = PRE.length ? Math.min(...PRE.map(p => p.semana)) : 0;
+$('#horario').textContent = (PUB.horario || '') + (minPrecio ? ' · desde ' + plata(minPrecio) : '');
+if (PRE.length) {
+  $('#precios').hidden = false;
+  const fer = m => [...FER].filter(f => f.startsWith(m)).map(f => parse(f).getDate()).join(', ');
+  $('#tarifas').innerHTML = PRE.map(p => `<div class="tarifa"><h3>${esc(p.nombre)}</h3>
+    <div class="row"><span>Lunes a jueves</span><b>${esc(plata(p.semana))}</b></div>
+    <div class="row"><span>Viernes, sábado, domingo y feriados${fer(p.mes) ? ' (' + esc(fer(p.mes)) + ')' : ''}</span><b>${esc(plata(p.finde))}</b></div></div>`).join('');
+  if (DEPM) { $('#iDep').hidden = true; $('#depnote').hidden = false; $('#depnote').textContent = `Además se deja un depósito de garantía de ${plata(DEPM)}, que se devuelve al día siguiente si la casa queda ordenada y sin roturas.`; }
+  $('#iPrecio').textContent = 'Desde ' + plata(minPrecio) + ' por día';
+  $('#iPrecioTxt').textContent = 'Mirá la tabla de precios. Para otras fechas u horarios, consultanos.';
+}
 $('#iHorario').textContent = PUB.horario || 'Turno de 10 a 19 h';
 const depTxt = PUB.deposito ?? 'Junto con la seña se deja un depósito de $100.000. Se devuelve al día siguiente si la casa queda ordenada y sin roturas.';
-$('#iDep').hidden = !depTxt; $('#iDepTxt').textContent = depTxt;
+$('#iDep').hidden = !depTxt || !!(PRE.length && DEPM); $('#iDepTxt').textContent = depTxt;
 $('#serv').innerHTML = (PUB.servicios || []).map(s => `<span>${esc(s)}</span>`).join('');
 const waNum = String(PUB.whatsapp || '').replace(/\D/g, '');
 const wa = txt => 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(txt);
@@ -233,7 +274,7 @@ function renderCal() {
     if (k < HOY || k > MAXD || !st.q) { h += `<span class="d">${d}</span>`; continue; }
     const occ = st.ocupados.has(st.q.id + '|' + k);
     h += occ ? `<span class="d ocupado" aria-label="${d}, ocupado">${d}<small>Ocupado</small></span>`
-             : `<button type="button" class="d libre ${st.sel === k ? 'sel' : ''}" data-d="${k}" aria-label="${esc(largo(k))}, libre">${d}<small>Libre</small></button>`;
+             : `<button type="button" class="d libre ${st.sel === k ? 'sel' : ''}" data-d="${k}" aria-label="${esc(largo(k))}, libre">${d}<small>${precioDia(k) ? esc(corto(precioDia(k).monto)) : 'Libre'}</small></button>`;
   }
   $('#days').innerHTML = h;
 }
@@ -248,8 +289,11 @@ $('#days').onclick = e => {
 };
 function pickedTxt() {
   const p = $('#picked');
-  if (!st.sel) { p.className = 'picked none'; p.textContent = 'Elegí un día libre en el calendario'; return; }
+  if (!st.sel) { p.className = 'picked none'; p.textContent = 'Elegí un día libre en el calendario'; $('#price').hidden = true; return; }
   p.className = 'picked';
+  const pr = precioDia(st.sel), el = $('#price');
+  el.hidden = false;
+  el.innerHTML = pr ? `<b>${esc(plata(pr.monto))}</b> el día${pr.feriado ? ' (feriado)' : ''}${DEPM ? ` · más ${esc(plata(DEPM))} de depósito que se devuelve` : ''}` : 'Precio a consultar para esta fecha.';
   p.textContent = largo(st.sel).replace(/^./, c => c.toUpperCase()) + (st.quintas.length > 1 ? ' · ' + st.q.nombre : '');
 }
 
@@ -300,10 +344,10 @@ $('#f').onsubmit = async ev => {
   }
   const cuando = largo(args.p_fecha);
   const quien = PUB.contacto ? `${PUB.contacto} te va a escribir` : 'Te vamos a escribir';
-  $('#doneTxt').textContent = `Pediste el ${cuando}${otro ? ' (' + args.p_horario + ')' : ', de 10 a 19 h'}. ${quien} al ${tel} para confirmarte y pasarte el precio.`;
+  $('#doneTxt').textContent = `Pediste el ${cuando}${otro ? ' (' + args.p_horario + ')' : ', de 10 a 19 h'}. ${quien} al ${tel} para confirmarte y coordinar la seña.`;
   if (waNum) {
     $('#waDone').hidden = false;
-    $('#waDone').href = wa(`Hola! Soy ${nombre}. Acabo de pedir el ${cuando}${otro ? ' (' + args.p_horario + ')' : ''} desde la página${args.p_personas ? ', somos ' + args.p_personas : ''}. ¿Me pasás el precio?`);
+    $('#waDone').href = wa(`Hola! Soy ${nombre}. Acabo de pedir el ${cuando}${otro ? ' (' + args.p_horario + ')' : ''} desde la página${args.p_personas ? ', somos ' + args.p_personas : ''}. ¿Cómo seguimos con la seña?`);
   }
   $('#f').hidden = true; $('#done').hidden = false;
   $('#pedir').scrollIntoView({ behavior: 'smooth', block: 'start' });

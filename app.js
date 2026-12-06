@@ -229,6 +229,15 @@ function calcForm() {
   $('#r_saldo').textContent = money(Math.max((+$('#r_tot').value || 0) - (+$('#r_pag').value || 0), 0));
   st.confirmOverlap = false; $('#r_w').hidden = true; $('#r_s').textContent = 'Guardar';
   $('#r_depnL').hidden = $('#r_depe').value !== 'retenido' && !$('#r_depn').value;
+  // Precio de lista (precios.js) como ayuda: por día, para turnos o estadías.
+  const PR = window.PRECIOS || {}, fer = new Set(PR.feriados || []);
+  let lista = 0, falta = false;
+  if (fa && fb && fb >= fa && dayDiff(fa, fb) < 62) for (let k = fa; k <= fb; k = addDays(k, 1)) {
+    const t = (PR.meses || []).find(m => m.mes === k.slice(0, 7)); if (!t) { falta = true; break; }
+    lista += ([0, 5, 6].includes(parse(k).getDay()) || fer.has(k)) ? t.finde : t.semana;
+  }
+  const L = $('#r_lista'); L.hidden = !lista || falta || !canWrite();
+  if (!L.hidden) { L.innerHTML = `Precio de lista: <b>${money(lista)}</b>${fb > fa ? ' (' + (dayDiff(fa, fb) + 1) + ' días)' : ''}<button type="button" id="r_usar">Usar</button>`; $('#r_usar').onclick = () => { $('#r_tot').value = lista; calcForm(); }; }
   presetsHTML();
 }
 function openR(r, fecha) {
