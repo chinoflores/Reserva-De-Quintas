@@ -134,6 +134,14 @@ drop policy if exists reservas_write on public.reservas;
 create policy reservas_write on public.reservas for all to authenticated
   using (public.my_role() in ('admin','editor')) with check (public.my_role() in ('admin','editor'));
 
+-- ---------- Señal de vida (la usa la tarea automática de GitHub) --------
+-- Supabase pausa los proyectos gratis tras 7 días sin uso. Esta función no
+-- devuelve ningún dato: solo responde 'ok' para que la base registre actividad.
+create or replace function public.ping()
+returns text language sql stable as $$ select 'ok'::text $$;
+revoke all on function public.ping() from public;
+grant execute on function public.ping() to anon, authenticated;
+
 -- ---------- Tiempo real (los cambios aparecen solos en los otros celulares) --
 
 do $$ begin
@@ -143,7 +151,7 @@ exception when duplicate_object then null; end $$;
 -- ---------- Datos iniciales ---------------------------------------------
 
 insert into public.members (email, nombre, role)
-values ('lucas_nflores96@gmail.com', 'Lucas', 'admin')          -- <<< TU MAIL (el de Google)
+values ('TU_MAIL@gmail.com', 'Lucas', 'admin')          -- <<< TU MAIL (el de Google)
 on conflict (email) do update set role = 'admin';
 
 insert into public.quintas (nombre, estado, color, orden)

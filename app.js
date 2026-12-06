@@ -267,6 +267,41 @@ $('#mlist').addEventListener('click', async e => {
   await loadMembers(); renderFam();
 });
 
+// ---------- Exportar a Excel ----------
+function loadScript(src) {
+  return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+}
+$('#export').onclick = async () => {
+  const b = $('#export'); b.disabled = true; b.textContent = 'Preparando…';
+  try {
+    if (!window.XLSX) await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+    const [q, r] = await Promise.all([
+      sb.from('quintas').select('*').order('orden'),
+      sb.from('reservas').select('*').order('fecha').order('hora_inicio')
+    ]);
+    if (q.error || r.error) throw new Error('datos');
+    const qn = Object.fromEntries(q.data.map(x => [x.id, x.nombre]));
+    const EST = { consulta: 'Consulta', confirmada: 'Confirmada', cancelada: 'Cancelada' };
+    const rows = r.data.map(x => ({
+      'Quinta': qn[x.quinta_id] || '', 'Fecha': parse(x.fecha), 'Desde': hm(x.hora_inicio), 'Hasta': hm(x.hora_fin),
+      'Nombre': x.nombre, 'Teléfono': x.telefono, 'DNI': x.dni, 'Personas': Number(x.personas) || 0,
+      'Total': Number(x.total) || 0, 'Pagado': Number(x.pagado) || 0, 'Saldo': saldo(x),
+      'Estado': EST[x.estado] || x.estado, 'Cómo nos encontró': x.origen, 'Notas': x.notas,
+      'Cargado por': x.creado_por, 'Cargado el': x.created_at ? new Date(x.created_at) : ''
+    }));
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.json_to_sheet(rows, { cellDates: true, dateNF: 'dd/mm/yyyy' });
+    ws['!cols'] = [14, 12, 8, 8, 24, 16, 12, 10, 12, 12, 12, 12, 20, 40, 26, 18].map(w => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, ws, 'Turnos');
+    const ws2 = XLSX.utils.json_to_sheet(q.data.map(x => ({ 'Quinta': x.nombre, 'Estado': x.estado })));
+    XLSX.utils.book_append_sheet(wb, ws2, 'Quintas');
+    XLSX.writeFile(wb, `turnos-quintas-${today()}.xlsx`);
+    toast(`Listo: ${rows.length} turnos exportados`);
+  } catch (e) {
+    toast('No se pudo exportar. Revisá la conexión y probá de nuevo.');
+  } finally { b.disabled = false; b.textContent = 'Exportar a Excel'; }
+};
+
 // ---------- Eventos ----------
 $('#prev').onclick = () => { st.m--; if (st.m < 0) { st.m = 11; st.y--; } render(); };
 $('#next').onclick = () => { st.m++; if (st.m > 11) { st.m = 0; st.y++; } render(); };
