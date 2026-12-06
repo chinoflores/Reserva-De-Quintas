@@ -21,9 +21,9 @@ window.APP_CONFIG = {
 
     // WhatsApp de quien atiende: código de país + 9 + característica sin 0 + número sin 15.
     // Ejemplo para 11 5555-1234: '5491155551234'. Vacío = no se muestra el botón.
-    whatsapp: '',
+    whatsapp: '5491132824134',
     // Nombre de quien atiende, tal como lo verá el cliente (ej. 'Roberto'). Vacío = "Te vamos a escribir".
-    contacto: '',
+    contacto: 'Victor',
 
     servicios: ['Pileta', 'Quincho con ventanales', 'Parrilla', 'Cocina', 'Baño con ducha', 'Jardín', 'Luces para la noche'],
 
