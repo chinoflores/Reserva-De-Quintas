@@ -94,7 +94,7 @@ async function loadAll() {
   const pend = st.r.filter(x => x.estado === 'consulta');
   st.seen = new Set(pend.map(x => x.id));
   if (antes) { const nuevo = pend.find(x => !antes.has(x.id)); if (nuevo) toast(`Llegó una consulta de ${nuevo.nombre}`); }
-  if (isAdmin()) await loadMembers();
+  if (isAdmin()) { await loadMembers(); loadEspacio(); }
   render();
 }
 async function loadMembers() {
@@ -201,6 +201,11 @@ function renderSide() {
   }).join('') : `<div class="empty">No hay turnos próximos.${canWrite() ? ' Tocá un día del calendario para cargar el primero.' : ''}</div>`;
 }
 
+async function loadEspacio() {
+  const { data, error } = await sb.rpc('espacio_comprobantes');
+  const r = !error && data && data[0];
+  $('#espacio').textContent = r ? `${r.archivos} comprobantes guardados, ${String(r.megas).replace('.', ',')} MB de 1.024 MB disponibles en el plan gratis.` : 'No se pudo calcular el espacio.';
+}
 function renderFam() {
   if (!isAdmin()) return;
   const myEmail = st.me.email;
@@ -260,9 +265,96 @@ function openR(r, fecha) {
   $('#r_del').hidden = !r || !w; $('#r_del').textContent = 'Borrar';
   $('#fR').querySelectorAll('input,select,textarea').forEach(el => el.disabled = !w);
   $('#presets').hidden = !w; $('#r_s').hidden = !w;
-  calcForm(); $('#ovR').hidden = false;
+  st.pagos = []; renderPagos();
+  $('#pagosNew').hidden = !!r || !w; $('#pagoAdd').hidden = !r || !w;
+  if (r) loadPagos(r.id);
+  calcForm(); $('#p_c').value = 'sena'; $('#p_m').value = 'transferencia'; $('#p_file').value = ''; sugerirMonto(); $('#ovR').hidden = false;
 }
 const closeR = () => { $('#ovR').hidden = true; st.editR = null; };
+
+// ---------- Pagos y comprobantes ----------
+const CONC = { sena: 'Seña', saldo: 'Saldo', deposito: 'Depósito', devolucion: 'Devolución depósito', otro: 'Otro' };
+const MED = { transferencia: 'Transferencia', mercadopago: 'Mercado Pago', efectivo: 'Efectivo', otro: 'Otro' };
+async function loadPagos(id) {
+  const { data, error } = await sb.from('pagos').select('*').eq('reserva_id', id).order('created_at');
+  if (st.editR !== id) return;
+  st.pagos = error ? [] : data; st.pagosErr = !!error; renderPagos();
+}
+function renderPagos() {
+  const L = $('#pagosList');
+  if (st.pagosErr) { L.innerHTML = '<p class="pagos-vacio">No se pudieron traer los pagos.</p>'; return; }
+  L.innerHTML = st.pagos.length ? st.pagos.map(p => `<div class="pago"><div><b>${esc(CONC[p.concepto] || p.concepto)}</b> · ${money(p.monto)}<small>${esc(short(p.fecha || today()))} · ${esc(MED[p.medio] || p.medio)}${p.nota ? ' · ' + esc(p.nota) : ''}</small></div>
+      <div class="acts2">${p.archivo ? `<button type="button" data-ver="${esc(p.id)}">Ver comprobante</button>` : ''}${canWrite() ? `<button type="button" data-qp="${esc(p.id)}">${st.delPago === p.id ? '¿Seguro?' : 'Quitar'}</button>` : ''}</div></div>`).join('')
+    : (st.editR ? '<p class="pagos-vacio">Todavía no hay pagos registrados.</p>' : '');
+}
+function sugerirMonto() {
+  const tot = +$('#r_tot').value || 0, pag = +$('#r_pag').value || 0, dep = +$('#r_dep').value || 0, c = $('#p_c').value;
+  $('#p_monto').value = c === 'sena' ? (tot && !pag ? Math.round(tot / 2 / 1000) * 1000 : '') : c === 'saldo' ? (Math.max(tot - pag, 0) || '') : (c === 'deposito' || c === 'devolucion') ? (dep || '') : '';
+}
+async function achicar(file) {
+  if (file.type === 'application/pdf') return { blob: file, ext: 'pdf', type: 'application/pdf' };
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.8));
+  return { blob, ext: 'jpg', type: 'image/jpeg' };
+}
+$('#p_c').onchange = sugerirMonto;
+$('#p_add').onclick = async () => {
+  const id = st.editR, monto = +$('#p_monto').value || 0, c = $('#p_c').value, m = $('#p_m').value, f = $('#p_file').files[0];
+  const w = $('#r_w'); const warn = t => { w.textContent = t; w.hidden = false; };
+  if (!id) return; if (!monto) return warn('Poné el monto del pago.');
+  if (f && f.size > 15 * 1048576) return warn('El archivo es muy grande. Probá con una captura de pantalla.');
+  const b = $('#p_add'); b.disabled = true; b.textContent = f ? 'Subiendo comprobante…' : 'Guardando…';
+  try {
+    let archivo = '', kb = 0;
+    if (f) {
+      const { blob, ext, type } = await achicar(f);
+      if (blob.size > 5 * 1048576) throw new Error('grande');
+      archivo = `${id}/${Date.now()}-${c}.${ext}`;
+      const up = await sb.storage.from('comprobantes').upload(archivo, blob, { contentType: type });
+      if (up.error) throw up.error;
+      kb = Math.round(blob.size / 1024);
+    }
+    const ins = await sb.from('pagos').insert({ reserva_id: id, concepto: c, medio: m, monto, archivo, archivo_kb: kb });
+    if (ins.error) throw ins.error;
+    // El pago actualiza el turno: lo pagado, o el estado del depósito.
+    const upd = {};
+    if (c === 'sena' || c === 'saldo') { upd.pagado = (+$('#r_pag').value || 0) + monto; $('#r_pag').value = upd.pagado; }
+    if (c === 'sena' && $('#r_e').value === 'consulta') { upd.estado = 'confirmada'; $('#r_e').value = 'confirmada'; }
+    if (c === 'deposito') { upd.deposito = monto; upd.deposito_estado = 'cobrado'; $('#r_dep').value = monto; $('#r_depe').value = 'cobrado'; }
+    if (c === 'devolucion') { const dep = +$('#r_dep').value || 0; upd.deposito_estado = monto < dep ? 'retenido' : 'devuelto'; $('#r_depe').value = upd.deposito_estado; }
+    if (Object.keys(upd).length) { const u = await sb.from('reservas').update(upd).eq('id', id); if (u.error) throw u.error; }
+    $('#p_monto').value = ''; $('#p_file').value = ''; w.hidden = true;
+    toast(upd.estado === 'confirmada' ? 'Pago registrado y turno confirmado' : 'Pago registrado');
+    calcForm(); loadPagos(id); reloadSoon();
+  } catch (e) { warn(e && e.message === 'grande' ? 'El PDF pesa más de 5 MB. Probá con una captura.' : 'No se pudo registrar el pago. Revisá la conexión y probá de nuevo.'); }
+  finally { b.disabled = false; b.textContent = '+ Registrar pago'; }
+};
+$('#pagosList').onclick = async e => {
+  const v = e.target.closest('[data-ver]');
+  if (v) {
+    const p = st.pagos.find(x => x.id === v.dataset.ver); if (!p) return;
+    const win = window.open('', '_blank');
+    const { data, error } = await sb.storage.from('comprobantes').createSignedUrl(p.archivo, 600);
+    if (error || !data) { if (win) win.close(); toast('No se pudo abrir el comprobante.'); return; }
+    if (win) win.location = data.signedUrl; else location.href = data.signedUrl;
+    return;
+  }
+  const q = e.target.closest('[data-qp]'); if (!q) return;
+  const p = st.pagos.find(x => x.id === q.dataset.qp); if (!p) return;
+  if (st.delPago !== p.id) { st.delPago = p.id; renderPagos(); return; }
+  st.delPago = null;
+  if (p.archivo) await sb.storage.from('comprobantes').remove([p.archivo]);
+  const d = await sb.from('pagos').delete().eq('id', p.id);
+  if (d.error) { toast('No se pudo quitar.'); return; }
+  if (p.concepto === 'sena' || p.concepto === 'saldo') {
+    const pag = Math.max((+$('#r_pag').value || 0) - Number(p.monto), 0); $('#r_pag').value = pag;
+    await sb.from('reservas').update({ pagado: pag }).eq('id', st.editR);
+  }
+  toast('Pago quitado'); calcForm(); loadPagos(st.editR); reloadSoon();
+};
 async function saveR(ev) {
   ev.preventDefault(); if (!canWrite()) return;
   const o = { quinta_id: $('#r_q').value, fecha: $('#r_f').value, fecha_fin: $('#r_ff').value, hora_inicio: $('#r_hi').value, hora_fin: $('#r_hf').value,
@@ -367,6 +459,14 @@ $('#export').onclick = async () => {
     XLSX.utils.book_append_sheet(wb, ws, 'Turnos');
     const ws2 = XLSX.utils.json_to_sheet(q.data.map(x => ({ 'Quinta': x.nombre, 'Estado': x.estado })));
     XLSX.utils.book_append_sheet(wb, ws2, 'Quintas');
+    const pg = await sb.from('pagos').select('*').order('fecha');
+    if (!pg.error) {
+      const byId = Object.fromEntries(r.data.map(x => [x.id, x]));
+      const ws3 = XLSX.utils.json_to_sheet(pg.data.map(p => ({ 'Fecha': parse(p.fecha), 'Turno de': byId[p.reserva_id]?.nombre || '', 'Turno del': byId[p.reserva_id] ? parse(byId[p.reserva_id].fecha) : '',
+        'Qué es': CONC[p.concepto] || p.concepto, 'Cómo': MED[p.medio] || p.medio, 'Monto': Number(p.monto) || 0, 'Comprobante': p.archivo ? 'Sí' : 'No', 'Nota': p.nota })), { cellDates: true, dateNF: 'dd/mm/yyyy' });
+      ws3['!cols'] = [12, 24, 12, 18, 16, 12, 12, 30].map(w => ({ wch: w }));
+      XLSX.utils.book_append_sheet(wb, ws3, 'Pagos');
+    }
     XLSX.writeFile(wb, `turnos-quintas-${today()}.xlsx`);
     toast(`Listo: ${rows.length} turnos exportados`);
   } catch (e) {

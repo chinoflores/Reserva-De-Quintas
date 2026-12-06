@@ -63,7 +63,10 @@ En la app, el depósito va aparte del precio: no suma a lo facturado. Cuando un 
 Corré `supabase/04-varios-dias.sql`. Cada turno tiene «desde» y «hasta» con día y hora, así que sirve tanto para un turno de 10 a 19 como para una estadía de un mes.
 La página pública marca ocupado cada día cuyo horario de 10 a 19 toca un turno confirmado.
 
-### 8. Ponerla en el celular
+### 8. Pagos y comprobantes
+Corré `supabase/05-pagos.sql`. En cada turno se registran los pagos (seña, saldo, depósito, devolución) con su medio (efectivo, transferencia, Mercado Pago) y, si hay, la foto o PDF del comprobante. Las fotos se achican solas (unos 200 KB cada una) y se guardan en un espacio privado de Supabase (1 GB gratis). Registrar una seña suma a lo pagado y confirma el turno; registrar el depósito lo marca como cobrado.
+
+### 9. Ponerla en el celular
 - **Android (Chrome):** abrir el link → tres puntitos → «Agregar a la pantalla principal» o «Instalar app».
 - **iPhone (Safari):** abrir el link → botón compartir → «Agregar a inicio».
 
@@ -83,6 +86,8 @@ La página pública marca ocupado cada día cuyo horario de 10 a 19 toca un turn
 - `supabase/02-pagina-publica.sql`: funciones que usa la página pública.
 - `supabase/03-deposito.sql`: depósito de garantía.
 - `supabase/04-varios-dias.sql`: turnos y estadías de varios días.
+- `supabase/05-pagos.sql`: pagos y comprobantes.
+- `precios.js`: precios por mes y feriados de la página pública.
 - `reservar.html`, `fotos/`: página para clientes.
 - `privacidad.html`: política de privacidad (la pide Google).
 - `.github/workflows/mantener-activa.yml`: tarea que evita que Supabase pause la base.
