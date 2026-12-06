@@ -1,0 +1,29 @@
+name: Resumen mensual
+
+on:
+  schedule:
+    - cron: '7 12 1 * *'
+  workflow_dispatch:
+    inputs:
+      mes:
+        description: 'Mes a resumir (AAAA-MM). Vacío = el mes anterior.'
+        required: false
+        default: ''
+
+jobs:
+  resumen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl==3.1.5
+      - name: Armar y mandar el resumen
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          MES: ${{ github.event.inputs.mes }}
+        run: python scripts/resumen_mensual.py
