@@ -68,7 +68,8 @@ section.band{padding-block:clamp(32px,5vw,56px)}
 .tarifa h3{font-size:24px;margin-bottom:10px}
 .tarifa .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .tarifa .row b{font-family:Outfit,sans-serif;font-size:24px;white-space:nowrap}
-.tarifa .row span{color:var(--mute);font-size:15px}
+.tarifa .row span{color:var(--mute);font-size:15px;flex:1;min-width:0}
+@media(max-width:600px){.tarifa{padding:16px}.tarifa .row{flex-direction:column;align-items:flex-start;gap:0}.tarifa .row b{font-size:26px}}
 .depnote{margin-top:16px;background:var(--panel);border-radius:12px;padding:12px 16px;font-size:15px}
 .d.libre{background:var(--green2);color:var(--green)}
 .d.libre:hover{outline:2px solid var(--green)}
@@ -234,7 +235,7 @@ if (PRE.length) {
   const fer = m => [...FER].filter(f => f.startsWith(m)).map(f => parse(f).getDate()).join(', ');
   $('#tarifas').innerHTML = PRE.map(p => `<div class="tarifa"><h3>${esc(p.nombre)}</h3>
     <div class="row"><span>Lunes a jueves</span><b>${esc(plata(p.semana))}</b></div>
-    <div class="row"><span>Viernes, sábado, domingo y feriados${fer(p.mes) ? ' (' + esc(fer(p.mes)) + ')' : ''}</span><b>${esc(plata(p.finde))}</b></div></div>`).join('');
+    <div class="row"><span>Viernes, sábado, domingo y feriados${fer(p.mes) ? ' <i style="font-style:normal;white-space:nowrap">(' + esc(fer(p.mes)) + ')</i>' : ''}</span><b>${esc(plata(p.finde))}</b></div></div>`).join('');
   if (DEPM) { $('#iDep').hidden = true; $('#depnote').hidden = false; $('#depnote').textContent = `Además se deja un depósito de garantía de ${plata(DEPM)}, que se devuelve al día siguiente si la casa queda ordenada y sin roturas.`; }
   $('#iPrecio').textContent = 'Desde ' + plata(minPrecio) + ' por día';
   $('#iPrecioTxt').textContent = 'Mirá la tabla de precios. Para otras fechas u horarios, consultanos.';
