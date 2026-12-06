@@ -10,6 +10,10 @@ window.APP_CONFIG = {
     ['10:00', '19:00', 'Turno']
   ],
 
+  // Depósito de garantía que se propone al cargar un turno nuevo en la app familiar.
+  // (Los pedidos que llegan por la página web toman el monto que tiene la base: $100.000.)
+  deposito: 100000,
+
   // Quién figura como contacto cuando alguien no tiene acceso a la app familiar.
   adminNombre: 'Lucas',
 
@@ -18,12 +22,14 @@ window.APP_CONFIG = {
     titulo: 'Quinta en Beccar',
     bajada: 'Pileta, quincho con parrilla y jardín para pasar el día con tu gente.',
     horario: 'Turno de 10 a 19 h',
+    // Texto del depósito de garantía en la página. Vacío = no se muestra.
+    deposito: 'Junto con la seña se deja un depósito de $100.000. Se devuelve al día siguiente si la casa queda ordenada y sin roturas.',
 
     // WhatsApp de quien atiende: código de país + 9 + característica sin 0 + número sin 15.
     // Ejemplo para 11 5555-1234: '5491155551234'. Vacío = no se muestra el botón.
-    whatsapp: '5491132824134',
+    whatsapp: '',
     // Nombre de quien atiende, tal como lo verá el cliente (ej. 'Roberto'). Vacío = "Te vamos a escribir".
-    contacto: 'Victor',
+    contacto: '',
 
     servicios: ['Pileta', 'Quincho con ventanales', 'Parrilla', 'Cocina', 'Baño con ducha', 'Jardín', 'Luces para la noche'],
 

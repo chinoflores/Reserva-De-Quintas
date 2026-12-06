@@ -152,7 +152,7 @@ footer a{color:#fff}
           <label class="hp" aria-hidden="true">No completar<input id="f_web" tabindex="-1" autocomplete="off"></label>
           <div class="err" id="fErr" hidden></div>
           <button class="btn green" type="submit" id="fBtn" style="width:100%">Enviar pedido</button>
-          <p class="fine">Todavía no pagás nada. Te escribimos para confirmar, pasarte el precio y coordinar la seña. La fecha queda reservada cuando se paga la seña.</p>
+          <p class="fine">Todavía no pagás nada. Te escribimos para confirmar, pasarte el precio y coordinar la seña y el depósito. La fecha queda reservada cuando se paga la seña.</p>
         </form>
         <div class="done" id="done" hidden>
           <h3>¡Recibimos tu pedido!</h3>
@@ -170,6 +170,7 @@ footer a{color:#fff}
   <div><b id="iHorario">Turno de 10 a 19 h</b><p>¿Necesitás otro horario? Consultanos.</p></div>
   <div><b>Precio por WhatsApp</b><p>Depende del día y de cuántos sean. Te lo pasamos al confirmar.</p></div>
   <div><b>Se reserva con seña</b><p>Tu pedido no te compromete. La fecha queda tuya cuando pagás la seña.</p></div>
+  <div id="iDep"><b>Depósito de garantía</b><p id="iDepTxt"></p></div>
 </div></div>
 
 <footer class="pad"><div class="wrap">Beccar, provincia de Buenos Aires · <a href="privacidad.html">Privacidad</a></div></footer>
@@ -198,6 +199,8 @@ $('#titulo').textContent = PUB.titulo || 'Quinta';
 $('#bajada').textContent = PUB.bajada || '';
 $('#horario').textContent = PUB.horario || '';
 $('#iHorario').textContent = PUB.horario || 'Turno de 10 a 19 h';
+const depTxt = PUB.deposito ?? 'Junto con la seña se deja un depósito de $100.000. Se devuelve al día siguiente si la casa queda ordenada y sin roturas.';
+$('#iDep').hidden = !depTxt; $('#iDepTxt').textContent = depTxt;
 $('#serv').innerHTML = (PUB.servicios || []).map(s => `<span>${esc(s)}</span>`).join('');
 const waNum = String(PUB.whatsapp || '').replace(/\D/g, '');
 const wa = txt => 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(txt);

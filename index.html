@@ -80,6 +80,18 @@ button{font:inherit;cursor:pointer}
 .ok{color:var(--mute);white-space:nowrap;font-size:14px}
 .tag{font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;background:var(--sun);color:#1b1500;margin-left:6px}
 .tag.web{background:#1593c2;color:#fff}
+.dep{border:1px solid var(--line);border-radius:12px;padding:10px 14px 2px;margin:0 0 12px}
+.dep legend{font-weight:600;font-size:15px;padding:0 6px}
+.devbox{background:light-dark(#fff4d6,#3a2f0c);border-radius:12px;padding:14px;margin-bottom:24px}
+.devbox h3{font-size:20px;margin-bottom:4px}
+.devbox p{margin:0 0 10px;font-size:14px;color:var(--mute)}
+.devrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid rgba(0,0,0,.08)}
+.devrow small{display:block;color:var(--mute);font-size:13px}
+.devrow .acts2{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.devrow button{border:0;border-radius:8px;padding:8px 10px;min-height:40px;font-size:14px;font-weight:600}
+.devrow .ok2{background:var(--band);color:#fff}
+.devrow .ret{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.card small.debe{color:var(--danger);font-weight:600}
 .empty{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--mute)}
 .note{background:var(--panel);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:12px;color:var(--mute)}
 details.help{margin-top:24px;border-top:1px solid var(--line);padding-top:14px}
@@ -185,6 +197,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--band);outline-of
         <div class="legend"><span><i></i>Confirmada</span><span><i class="c"></i>Consulta, sin confirmar</span><span id="hint">Tocá un día para cargar un turno</span></div>
       </section>
       <aside class="side">
+        <div id="devolver"></div>
         <h3>Próximos turnos</h3>
         <div class="list" id="prox"></div>
         <details class="help">
@@ -249,6 +262,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--band);outline-of
       <label>Pagado hasta ahora ($)<input id="r_pag" type="number" min="0" step="1000" inputmode="numeric"></label>
     </div>
     <div class="calc"><span id="r_dur">—</span><span>Falta cobrar <b id="r_saldo">$ 0</b></span></div>
+    <fieldset class="dep">
+      <legend>Depósito de garantía</legend>
+      <div class="row2">
+        <label>Monto ($)<input id="r_dep" type="number" min="0" step="1000" inputmode="numeric"></label>
+        <label>¿En qué quedó?<select id="r_depe"><option value="pendiente">Todavía no lo pagó</option><option value="cobrado">Cobrado, hay que devolverlo</option><option value="devuelto">Devuelto</option><option value="retenido">Retenido por daños</option></select></label>
+      </div>
+      <label id="r_depnL">Qué pasó<input id="r_depn" maxlength="200" placeholder="Ej.: se rompió una silla, se retuvieron $20.000"></label>
+    </fieldset>
     <div class="row2">
       <label>Estado<select id="r_e"><option value="consulta">Consulta, sin confirmar</option><option value="confirmada">Confirmada</option><option value="cancelada">Cancelada</option></select></label>
       <label>¿Cómo nos encontró?<select id="r_o"><option value="">Sin dato</option><option>Facebook Marketplace</option><option>Mercado Libre</option><option>Recomendación</option><option>Ya vino antes</option><option>Otro</option></select></label>

@@ -55,7 +55,11 @@ La página muestra solo libre u ocupado por día. Un día se ocupa cuando hay un
 
 Las fotos están en `fotos/` y se eligen en `config.js` (`publico.fotos`, según el número de orden de cada quinta).
 
-### 6. Ponerla en el celular
+### 6. Depósito de garantía
+Corré `supabase/03-deposito.sql` en el SQL Editor. Cada turno nuevo arranca con $100.000 de depósito (se cambia en `config.js` → `deposito`, y para los pedidos web en la última línea del SQL).
+En la app, el depósito va aparte del precio: no suma a lo facturado. Cuando un turno ya pasó y el depósito figura como «Cobrado», aparece en «Depósitos para devolver» con los botones **Devuelto** y **Retener**.
+
+### 7. Ponerla en el celular
 - **Android (Chrome):** abrir el link → tres puntitos → «Agregar a la pantalla principal» o «Instalar app».
 - **iPhone (Safari):** abrir el link → botón compartir → «Agregar a inicio».
 
@@ -73,6 +77,7 @@ Las fotos están en `fotos/` y se eligen en `config.js` (`publico.fotos`, según
 - `config.js`: dirección de Supabase, clave pública y turnos rápidos.
 - `supabase/schema.sql`: tablas, permisos y datos iniciales.
 - `supabase/02-pagina-publica.sql`: funciones que usa la página pública.
+- `supabase/03-deposito.sql`: depósito de garantía.
 - `reservar.html`, `fotos/`: página para clientes.
 - `privacidad.html`: política de privacidad (la pide Google).
 - `.github/workflows/mantener-activa.yml`: tarea que evita que Supabase pause la base.

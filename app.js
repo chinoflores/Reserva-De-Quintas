@@ -115,7 +115,8 @@ function renderFigs() {
   const fact = mes.filter(r => r.estado === 'confirmada').reduce((s, r) => s + (Number(r.total) || 0), 0);
   const deb = live().filter(r => r.estado === 'confirmada' && r.fecha >= t).reduce((s, r) => s + saldo(r), 0);
   const cons = live().filter(r => r.estado === 'consulta' && r.fecha >= t).length;
-  const f = [[mes.length, 'Turnos en ' + MES[st.m]], [money(fact), 'Facturado en ' + MES[st.m]], [money(deb), 'Falta cobrar, próximos'], [cons, 'Consultas sin confirmar']];
+  const enMano = live().filter(r => r.deposito_estado === 'cobrado').reduce((s, r) => s + (Number(r.deposito) || 0), 0);
+  const f = [[mes.length, 'Turnos en ' + MES[st.m]], [money(fact), 'Facturado en ' + MES[st.m]], [money(deb), 'Falta cobrar, próximos'], [cons, 'Consultas sin confirmar'], [money(enMano), 'Depósitos en mano']];
   $('#figs').innerHTML = f.map(([v, l]) => `<div class="fig"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
 }
 
@@ -141,13 +142,19 @@ function renderCal() {
 
 function renderSide() {
   const t = today();
+  // Depósitos cobrados de turnos que ya pasaron (o son hoy): toca revisar la casa y devolver.
+  const dev = live().filter(r => r.deposito_estado === 'cobrado' && Number(r.deposito) > 0 && r.fecha <= t).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+  $('#devolver').innerHTML = dev.length ? `<div class="devbox"><h3>Depósitos para devolver</h3><p>Si la casa quedó en orden, devolvé el depósito y marcalo acá.</p>${dev.map(r => `
+    <div class="devrow"><div><b>${esc(r.nombre)}</b> · ${money(r.deposito)}<small>Turno del ${esc(short(r.fecha))} · ${esc(qById(r.quinta_id)?.nombre || '')}${r.telefono ? ' · ' + esc(r.telefono) : ''}</small></div>
+      ${canWrite() ? `<div class="acts2"><button type="button" class="ok2" data-dev="${esc(r.id)}">Devuelto</button><button type="button" class="ret" data-r="${esc(r.id)}">Retener</button></div>` : '<span></span>'}</div>`).join('')}</div>` : '';
   const up = live().filter(r => r.fecha >= t).sort((a, b) => (a.fecha + hm(a.hora_inicio)) < (b.fecha + hm(b.hora_inicio)) ? -1 : 1).slice(0, 10);
   $('#prox').innerHTML = up.length ? up.map(r => {
     const q = qById(r.quinta_id), sd = saldo(r);
     return `<button type="button" class="card" style="--c:${qColor(q)}" data-r="${esc(r.id)}">
       <span class="when">${esc(short(r.fecha))} · ${esc(hm(r.hora_inicio))} a ${esc(hm(r.hora_fin))}</span>${r.estado === 'consulta' ? '<span class="tag">Consulta</span>' : ''}${r.creado_por === 'web' ? '<span class="tag web">Pedido web</span>' : ''}
       <span class="line"><span>${esc(r.nombre)}</span>${sd > 0 ? `<span class="debe">Debe ${money(sd)}</span>` : (Number(r.total) ? '<span class="ok">Pagado</span>' : '')}</span>
-      <small>${esc(q?.nombre || 'Sin quinta')}${r.personas ? ' · ' + esc(r.personas) + ' personas' : ''}${r.telefono ? ' · ' + esc(r.telefono) : ''}</small></button>`;
+      <small>${esc(q?.nombre || 'Sin quinta')}${r.personas ? ' · ' + esc(r.personas) + ' personas' : ''}${r.telefono ? ' · ' + esc(r.telefono) : ''}</small>
+      ${r.estado === 'confirmada' && Number(r.deposito) > 0 && r.deposito_estado === 'pendiente' ? `<small class="debe">Falta cobrar el depósito de ${money(r.deposito)}</small>` : ''}</button>`;
   }).join('') : `<div class="empty">No hay turnos próximos.${canWrite() ? ' Tocá un día del calendario para cargar el primero.' : ''}</div>`;
 }
 
@@ -173,6 +180,7 @@ function calcForm() {
   $('#r_dur').textContent = dur ? `Turno de ${String(dur).replace('.', ',')} ${dur === 1 ? 'hora' : 'horas'}` : 'Elegí el horario';
   $('#r_saldo').textContent = money(Math.max((+$('#r_tot').value || 0) - (+$('#r_pag').value || 0), 0));
   st.confirmOverlap = false; $('#r_w').hidden = true; $('#r_s').textContent = 'Guardar';
+  $('#r_depnL').hidden = $('#r_depe').value !== 'retenido' && !$('#r_depn').value;
   presetsHTML();
 }
 function openR(r, fecha) {
@@ -189,6 +197,8 @@ function openR(r, fecha) {
   $('#r_n').value = r?.nombre || ''; $('#r_t').value = r?.telefono || ''; $('#r_dni').value = r?.dni || '';
   $('#r_p').value = r?.personas || ''; $('#r_tot').value = r?.total || ''; $('#r_pag').value = r?.pagado || '';
   $('#r_e').value = r?.estado || 'consulta'; $('#r_o').value = r?.origen || ''; $('#r_no').value = r?.notas || '';
+  $('#r_dep').value = r ? (r.deposito ?? 0) : (CFG.deposito ?? 100000);
+  $('#r_depe').value = r?.deposito_estado || 'pendiente'; $('#r_depn').value = r?.deposito_nota || '';
   $('#r_del').hidden = !r || !w; $('#r_del').textContent = 'Borrar';
   $('#fR').querySelectorAll('input,select,textarea').forEach(el => el.disabled = !w);
   $('#presets').hidden = !w; $('#r_s').hidden = !w;
@@ -200,7 +210,8 @@ async function saveR(ev) {
   const o = { quinta_id: $('#r_q').value, fecha: $('#r_f').value, hora_inicio: $('#r_hi').value, hora_fin: $('#r_hf').value,
     nombre: $('#r_n').value.trim(), telefono: $('#r_t').value.trim(), dni: $('#r_dni').value.trim(),
     personas: +$('#r_p').value || 0, total: +$('#r_tot').value || 0, pagado: +$('#r_pag').value || 0,
-    estado: $('#r_e').value, origen: $('#r_o').value, notas: $('#r_no').value.trim() };
+    estado: $('#r_e').value, origen: $('#r_o').value, notas: $('#r_no').value.trim(),
+    deposito: +$('#r_dep').value || 0, deposito_estado: $('#r_depe').value, deposito_nota: $('#r_depn').value.trim() };
   const w = $('#r_w'); const warn = t => { w.textContent = t; w.hidden = false; };
   if (!o.nombre || !o.fecha || !o.hora_inicio || !o.hora_fin) return warn('Completá nombre, día y horario.');
   if (o.hora_fin <= o.hora_inicio) return warn('La hora de fin tiene que ser después de la de inicio.');
@@ -282,16 +293,19 @@ $('#export').onclick = async () => {
     if (q.error || r.error) throw new Error('datos');
     const qn = Object.fromEntries(q.data.map(x => [x.id, x.nombre]));
     const EST = { consulta: 'Consulta', confirmada: 'Confirmada', cancelada: 'Cancelada' };
+    const DEP = { pendiente: 'Sin cobrar', cobrado: 'Cobrado', devuelto: 'Devuelto', retenido: 'Retenido' };
     const rows = r.data.map(x => ({
       'Quinta': qn[x.quinta_id] || '', 'Fecha': parse(x.fecha), 'Desde': hm(x.hora_inicio), 'Hasta': hm(x.hora_fin),
       'Nombre': x.nombre, 'Teléfono': x.telefono, 'DNI': x.dni, 'Personas': Number(x.personas) || 0,
       'Total': Number(x.total) || 0, 'Pagado': Number(x.pagado) || 0, 'Saldo': saldo(x),
-      'Estado': EST[x.estado] || x.estado, 'Cómo nos encontró': x.origen, 'Notas': x.notas,
+      'Estado': EST[x.estado] || x.estado,
+      'Depósito': Number(x.deposito) || 0, 'Depósito: estado': DEP[x.deposito_estado] || x.deposito_estado || '', 'Depósito: nota': x.deposito_nota || '',
+      'Cómo nos encontró': x.origen, 'Notas': x.notas,
       'Cargado por': x.creado_por, 'Cargado el': x.created_at ? new Date(x.created_at) : ''
     }));
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(rows, { cellDates: true, dateNF: 'dd/mm/yyyy' });
-    ws['!cols'] = [14, 12, 8, 8, 24, 16, 12, 10, 12, 12, 12, 12, 20, 40, 26, 18].map(w => ({ wch: w }));
+    ws['!cols'] = [14, 12, 8, 8, 24, 16, 12, 10, 12, 12, 12, 12, 12, 14, 30, 20, 40, 26, 18].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Turnos');
     const ws2 = XLSX.utils.json_to_sheet(q.data.map(x => ({ 'Quinta': x.nombre, 'Estado': x.estado })));
     XLSX.utils.book_append_sheet(wb, ws2, 'Quintas');
@@ -316,10 +330,21 @@ $('#grid').onclick = e => {
   if (canWrite()) { openR(null, d.dataset.d); return; }
   const rs = live().filter(r => r.fecha === d.dataset.d); if (rs.length) openR(rs[0]);
 };
+$('#devolver').onclick = async e => {
+  const ok = e.target.closest('[data-dev]');
+  if (ok) {
+    ok.disabled = true;
+    const { error } = await sb.from('reservas').update({ deposito_estado: 'devuelto' }).eq('id', ok.dataset.dev);
+    if (error) { ok.disabled = false; toast('No se pudo guardar. Probá de nuevo.'); return; }
+    toast('Depósito marcado como devuelto'); loadAll(); return;
+  }
+  const ret = e.target.closest('[data-r]');
+  if (ret) { const r = st.r.find(x => x.id === ret.dataset.r); if (r) { openR(r); $('#r_depe').value = 'retenido'; calcForm(); $('#r_depn').focus(); } }
+};
 $('#prox').onclick = e => { const b = e.target.closest('[data-r]'); if (b) { const r = st.r.find(x => x.id === b.dataset.r); if (r) openR(r); } };
 $('#qlist').onclick = e => { const b = e.target.closest('[data-eq]'); if (b) openQ(qById(b.dataset.eq)); };
 $('#presets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const [d, h] = CFG.turnos[+b.dataset.p]; $('#r_hi').value = d; $('#r_hf').value = h; calcForm(); };
-['#r_hi', '#r_hf', '#r_tot', '#r_pag', '#r_q', '#r_f', '#r_e'].forEach(s => $(s).addEventListener('input', calcForm));
+['#r_hi', '#r_hf', '#r_tot', '#r_pag', '#r_q', '#r_f', '#r_e', '#r_depe'].forEach(s => $(s).addEventListener('input', calcForm));
 $('#fR').onsubmit = saveR; $('#r_x').onclick = closeR; $('#r_del').onclick = delR;
 $('#fQ').onsubmit = saveQ; $('#q_x').onclick = () => $('#ovQ').hidden = true;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeR(); $('#ovQ').hidden = true; } });
