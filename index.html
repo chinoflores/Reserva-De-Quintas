@@ -137,7 +137,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--band);outline-of
 .sw span{display:block;width:36px;height:36px;border-radius:50%;cursor:pointer;border:3px solid transparent}
 .sw input:checked+span{border-color:var(--ink)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:15px;z-index:20;max-width:calc(100% - 32px)}
-@media(max-width:600px){.day{min-height:64px;padding:4px 2px}.pill{font-size:0;height:7px;padding:0;margin-bottom:2px;border-radius:3px}.n{font-size:13px;padding:0 2px 3px}.wd span{padding-left:2px}.row2,.row3{grid-template-columns:minmax(0,1fr)}.calhead h2{font-size:24px}}
+@media(max-width:600px){.day{min-height:64px;padding:4px 2px}.pill{font-size:0;height:7px;padding:0;margin-bottom:2px;border-radius:3px}.n{font-size:13px;padding:0 2px 3px}.wd span{padding-left:2px}.row2,.row3{grid-template-columns:minmax(0,1fr)}.row2.keep{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}.calhead h2{font-size:24px}}
 </style>
 </head>
 <body>
@@ -242,15 +242,19 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--band);outline-of
 <div class="ov" id="ovR" hidden>
   <form class="sheet" id="fR" autocomplete="off">
     <h2 id="fRt">Nuevo turno</h2>
-    <div class="row2">
-      <label>Quinta<select id="r_q" required></select></label>
-      <label>Día<input type="date" id="r_f" required></label>
-    </div>
-    <div class="presets" id="presets"></div>
-    <div class="row2">
-      <label>Desde<input type="time" id="r_hi" required step="900"></label>
-      <label>Hasta<input type="time" id="r_hf" required step="900"></label>
-    </div>
+    <label>Quinta<select id="r_q" required></select></label>
+    <fieldset class="dep">
+      <legend>Cuándo</legend>
+      <div class="row2 keep">
+        <label>Desde el día<input type="date" id="r_f" required></label>
+        <label>a las<input type="time" id="r_hi" required step="900"></label>
+      </div>
+      <div class="row2 keep">
+        <label>Hasta el día<input type="date" id="r_ff" required></label>
+        <label>a las<input type="time" id="r_hf" required step="900"></label>
+      </div>
+      <div class="presets" id="presets"></div>
+    </fieldset>
     <label>Nombre de quien reserva<input id="r_n" required maxlength="80" placeholder="Nombre y apellido"></label>
     <div class="row3">
       <label>Teléfono<input id="r_t" type="tel" maxlength="30"></label>

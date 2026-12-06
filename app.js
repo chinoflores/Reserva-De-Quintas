@@ -29,6 +29,13 @@ const isAdmin = () => st.me && st.me.role === 'admin';
 const qById = id => st.q.find(q => q.id === id);
 const qColor = q => okColor(q && q.color) || COLORS[Math.max(0, st.q.indexOf(q)) % COLORS.length];
 const live = () => st.r.filter(r => r.estado !== 'cancelada');
+const ffin = r => r.fecha_fin || r.fecha;
+const ini = r => r.fecha + ' ' + hm(r.hora_inicio);
+const fin = r => ffin(r) + ' ' + hm(r.hora_fin);
+const multi = r => ffin(r) !== r.fecha;
+const addDays = (k, n) => { const d = parse(k); d.setDate(d.getDate() + n); return iso(d); };
+const dayDiff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const whenTxt = r => multi(r) ? `${short(r.fecha)} ${hm(r.hora_inicio)} → ${short(ffin(r))} ${hm(r.hora_fin)}` : `${short(r.fecha)} · ${hm(r.hora_inicio)} a ${hm(r.hora_fin)}`;
 
 let toastT;
 function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3500); }
@@ -75,7 +82,7 @@ async function loadAll() {
   const desde = iso(new Date(now.getFullYear() - 1, now.getMonth(), 1));
   const [q, r] = await Promise.all([
     sb.from('quintas').select('*').order('orden'),
-    sb.from('reservas').select('*').gte('fecha', desde).order('fecha').order('hora_inicio')
+    sb.from('reservas').select('*').gte('fecha_fin', desde).order('fecha').order('hora_inicio')
   ]);
   if (q.error || r.error) { $('#msg').innerHTML = '<div class="note">No se pudieron traer los datos. Revisá la conexión.</div>'; return; }
   $('#msg').innerHTML = '';
@@ -111,10 +118,10 @@ function render() { renderFigs(); renderCal(); renderSide(); renderFam(); }
 
 function renderFigs() {
   const a = iso(new Date(st.y, st.m, 1)), b = iso(new Date(st.y, st.m + 1, 0)), t = today();
-  const mes = live().filter(r => r.fecha >= a && r.fecha <= b);
-  const fact = mes.filter(r => r.estado === 'confirmada').reduce((s, r) => s + (Number(r.total) || 0), 0);
-  const deb = live().filter(r => r.estado === 'confirmada' && r.fecha >= t).reduce((s, r) => s + saldo(r), 0);
-  const cons = live().filter(r => r.estado === 'consulta' && r.fecha >= t).length;
+  const mes = live().filter(r => r.fecha <= b && ffin(r) >= a);
+  const fact = mes.filter(r => r.estado === 'confirmada' && r.fecha >= a).reduce((s, r) => s + (Number(r.total) || 0), 0);
+  const deb = live().filter(r => r.estado === 'confirmada' && ffin(r) >= t).reduce((s, r) => s + saldo(r), 0);
+  const cons = live().filter(r => r.estado === 'consulta' && ffin(r) >= t).length;
   const enMano = live().filter(r => r.deposito_estado === 'cobrado').reduce((s, r) => s + (Number(r.deposito) || 0), 0);
   const f = [[mes.length, 'Turnos en ' + MES[st.m]], [money(fact), 'Facturado en ' + MES[st.m]], [money(deb), 'Falta cobrar, próximos'], [cons, 'Consultas sin confirmar'], [money(enMano), 'Depósitos en mano']];
   $('#figs').innerHTML = f.map(([v, l]) => `<div class="fig"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
@@ -126,14 +133,18 @@ function renderCal() {
   const first = new Date(st.y, st.m, 1), off = (first.getDay() + 6) % 7, dim = new Date(st.y, st.m + 1, 0).getDate();
   const total = Math.ceil((off + dim) / 7) * 7, t = today();
   const byDay = {};
-  live().filter(r => !st.hide.has(r.quinta_id)).forEach(r => (byDay[r.fecha] = byDay[r.fecha] || []).push(r));
+  const g0 = iso(new Date(st.y, st.m, 1 - off)), g1 = iso(new Date(st.y, st.m, total - off));
+  live().filter(r => !st.hide.has(r.quinta_id) && r.fecha <= g1 && ffin(r) >= g0).forEach(r => {
+    for (let k = r.fecha < g0 ? g0 : r.fecha; k <= ffin(r) && k <= g1; k = addDays(k, 1)) (byDay[k] = byDay[k] || []).push(r);
+  });
   const ord = r => (qById(r.quinta_id)?.orden ?? 99) * 10000 + mins(r.hora_inicio);
   let h = '';
   for (let i = 0; i < total; i++) {
     const d = new Date(st.y, st.m, 1 - off + i), k = iso(d), col = i % 7;
     const pills = (byDay[k] || []).sort((x, y) => ord(x) - ord(y)).map(r => {
       const q = qById(r.quinta_id);
-      return `<span class="pill ${r.estado === 'consulta' ? 'consulta' : ''}" style="--c:${qColor(q)}" data-r="${esc(r.id)}" title="${esc(q?.nombre)} · ${esc(hm(r.hora_inicio))} a ${esc(hm(r.hora_fin))} · ${esc(r.nombre)}"><b>${esc(hShort(r.hora_inicio))}–${esc(hShort(r.hora_fin))}</b> ${esc(r.nombre)}</span>`;
+      const lab = !multi(r) ? `${hShort(r.hora_inicio)}–${hShort(r.hora_fin)}` : k === r.fecha ? `${hShort(r.hora_inicio)}→` : k === ffin(r) ? `→${hShort(r.hora_fin)}` : '···';
+      return `<span class="pill ${r.estado === 'consulta' ? 'consulta' : ''}" style="--c:${qColor(q)}" data-r="${esc(r.id)}" title="${esc(q?.nombre)} · ${esc(whenTxt(r))} · ${esc(r.nombre)}"><b>${esc(lab)}</b> ${esc(r.nombre)}</span>`;
     }).join('');
     h += `<div class="day ${d.getMonth() !== st.m ? 'out' : ''} ${col > 4 ? 'we' : ''} ${k === t ? 'today' : ''} ${k < t ? 'past' : ''}" data-d="${k}"><span class="n"><span>${d.getDate()}</span></span>${pills}</div>`;
   }
@@ -143,15 +154,15 @@ function renderCal() {
 function renderSide() {
   const t = today();
   // Depósitos cobrados de turnos que ya pasaron (o son hoy): toca revisar la casa y devolver.
-  const dev = live().filter(r => r.deposito_estado === 'cobrado' && Number(r.deposito) > 0 && r.fecha <= t).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+  const dev = live().filter(r => r.deposito_estado === 'cobrado' && Number(r.deposito) > 0 && ffin(r) <= t).sort((a, b) => ffin(a) < ffin(b) ? -1 : 1);
   $('#devolver').innerHTML = dev.length ? `<div class="devbox"><h3>Depósitos para devolver</h3><p>Si la casa quedó en orden, devolvé el depósito y marcalo acá.</p>${dev.map(r => `
-    <div class="devrow"><div><b>${esc(r.nombre)}</b> · ${money(r.deposito)}<small>Turno del ${esc(short(r.fecha))} · ${esc(qById(r.quinta_id)?.nombre || '')}${r.telefono ? ' · ' + esc(r.telefono) : ''}</small></div>
+    <div class="devrow"><div><b>${esc(r.nombre)}</b> · ${money(r.deposito)}<small>${multi(r) ? 'Terminó el ' + esc(short(ffin(r))) : 'Turno del ' + esc(short(r.fecha))} · ${esc(qById(r.quinta_id)?.nombre || '')}${r.telefono ? ' · ' + esc(r.telefono) : ''}</small></div>
       ${canWrite() ? `<div class="acts2"><button type="button" class="ok2" data-dev="${esc(r.id)}">Devuelto</button><button type="button" class="ret" data-r="${esc(r.id)}">Retener</button></div>` : '<span></span>'}</div>`).join('')}</div>` : '';
-  const up = live().filter(r => r.fecha >= t).sort((a, b) => (a.fecha + hm(a.hora_inicio)) < (b.fecha + hm(b.hora_inicio)) ? -1 : 1).slice(0, 10);
+  const up = live().filter(r => ffin(r) >= t).sort((a, b) => ini(a) < ini(b) ? -1 : 1).slice(0, 10);
   $('#prox').innerHTML = up.length ? up.map(r => {
     const q = qById(r.quinta_id), sd = saldo(r);
     return `<button type="button" class="card" style="--c:${qColor(q)}" data-r="${esc(r.id)}">
-      <span class="when">${esc(short(r.fecha))} · ${esc(hm(r.hora_inicio))} a ${esc(hm(r.hora_fin))}</span>${r.estado === 'consulta' ? '<span class="tag">Consulta</span>' : ''}${r.creado_por === 'web' ? '<span class="tag web">Pedido web</span>' : ''}
+      <span class="when">${esc(whenTxt(r))}</span>${r.estado === 'consulta' ? '<span class="tag">Consulta</span>' : ''}${r.creado_por === 'web' ? '<span class="tag web">Pedido web</span>' : ''}
       <span class="line"><span>${esc(r.nombre)}</span>${sd > 0 ? `<span class="debe">Debe ${money(sd)}</span>` : (Number(r.total) ? '<span class="ok">Pagado</span>' : '')}</span>
       <small>${esc(q?.nombre || 'Sin quinta')}${r.personas ? ' · ' + esc(r.personas) + ' personas' : ''}${r.telefono ? ' · ' + esc(r.telefono) : ''}</small>
       ${r.estado === 'confirmada' && Number(r.deposito) > 0 && r.deposito_estado === 'pendiente' ? `<small class="debe">Falta cobrar el depósito de ${money(r.deposito)}</small>` : ''}</button>`;
@@ -171,13 +182,18 @@ function renderFam() {
 
 // ---------- Formulario de turno ----------
 function presetsHTML() {
-  const a = $('#r_hi').value, b = $('#r_hf').value;
-  $('#presets').innerHTML = CFG.turnos.map(([d, h, n], i) => `<button type="button" data-p="${i}" aria-pressed="${a === d && b === h}">${esc(n)} ${esc(hShort(d))} a ${esc(hShort(h))}</button>`).join('');
+  const a = $('#r_hi').value, b = $('#r_hf').value, same = $('#r_f').value === $('#r_ff').value;
+  $('#presets').innerHTML = CFG.turnos.map(([d, h, n], i) => `<button type="button" data-p="${i}" aria-pressed="${same && a === d && b === h}">${esc(n)} ${esc(hShort(d))} a ${esc(hShort(h))}</button>`).join('');
 }
 function calcForm() {
-  const a = $('#r_hi').value, b = $('#r_hf').value;
-  const dur = a && b && b > a ? (mins(b) - mins(a)) / 60 : 0;
-  $('#r_dur').textContent = dur ? `Turno de ${String(dur).replace('.', ',')} ${dur === 1 ? 'hora' : 'horas'}` : 'Elegí el horario';
+  const a = $('#r_hi').value, b = $('#r_hf').value, fa = $('#r_f').value, fb = $('#r_ff').value;
+  if (fa && fb && fb > fa) {
+    const n = dayDiff(fa, fb);
+    $('#r_dur').textContent = `Estadía de ${n + 1} días (${n} ${n === 1 ? 'noche' : 'noches'})`;
+  } else {
+    const dur = a && b && b > a && fa === fb ? (mins(b) - mins(a)) / 60 : 0;
+    $('#r_dur').textContent = dur ? `Turno de ${String(dur).replace('.', ',')} ${dur === 1 ? 'hora' : 'horas'}` : 'Revisá desde y hasta';
+  }
   $('#r_saldo').textContent = money(Math.max((+$('#r_tot').value || 0) - (+$('#r_pag').value || 0), 0));
   st.confirmOverlap = false; $('#r_w').hidden = true; $('#r_s').textContent = 'Guardar';
   $('#r_depnL').hidden = $('#r_depe').value !== 'retenido' && !$('#r_depn').value;
@@ -192,6 +208,7 @@ function openR(r, fecha) {
   const firstOpen = st.q.find(q => q.estado === 'Alquilando') || st.q[0];
   $('#r_q').value = r ? r.quinta_id : firstOpen.id;
   $('#r_f').value = r ? r.fecha : (fecha || today());
+  $('#r_ff').value = r ? ffin(r) : $('#r_f').value;
   $('#r_hi').value = r ? hm(r.hora_inicio) : CFG.turnos[0][0];
   $('#r_hf').value = r ? hm(r.hora_fin) : CFG.turnos[0][1];
   $('#r_n').value = r?.nombre || ''; $('#r_t').value = r?.telefono || ''; $('#r_dni').value = r?.dni || '';
@@ -207,17 +224,17 @@ function openR(r, fecha) {
 const closeR = () => { $('#ovR').hidden = true; st.editR = null; };
 async function saveR(ev) {
   ev.preventDefault(); if (!canWrite()) return;
-  const o = { quinta_id: $('#r_q').value, fecha: $('#r_f').value, hora_inicio: $('#r_hi').value, hora_fin: $('#r_hf').value,
+  const o = { quinta_id: $('#r_q').value, fecha: $('#r_f').value, fecha_fin: $('#r_ff').value, hora_inicio: $('#r_hi').value, hora_fin: $('#r_hf').value,
     nombre: $('#r_n').value.trim(), telefono: $('#r_t').value.trim(), dni: $('#r_dni').value.trim(),
     personas: +$('#r_p').value || 0, total: +$('#r_tot').value || 0, pagado: +$('#r_pag').value || 0,
     estado: $('#r_e').value, origen: $('#r_o').value, notas: $('#r_no').value.trim(),
     deposito: +$('#r_dep').value || 0, deposito_estado: $('#r_depe').value, deposito_nota: $('#r_depn').value.trim() };
   const w = $('#r_w'); const warn = t => { w.textContent = t; w.hidden = false; };
-  if (!o.nombre || !o.fecha || !o.hora_inicio || !o.hora_fin) return warn('Completá nombre, día y horario.');
-  if (o.hora_fin <= o.hora_inicio) return warn('La hora de fin tiene que ser después de la de inicio.');
+  if (!o.nombre || !o.fecha || !o.fecha_fin || !o.hora_inicio || !o.hora_fin) return warn('Completá nombre, desde y hasta.');
+  if (fin(o) <= ini(o)) return warn('El «hasta» tiene que ser después del «desde».');
   if (o.estado !== 'cancelada' && !st.confirmOverlap) {
-    const c = live().find(r => r.id !== st.editR && r.quinta_id === o.quinta_id && r.fecha === o.fecha && mins(r.hora_inicio) < mins(o.hora_fin) && mins(o.hora_inicio) < mins(r.hora_fin));
-    if (c) { st.confirmOverlap = true; $('#r_s').textContent = 'Guardar igual'; return warn(`Ojo: se pisa con ${c.nombre} (${hm(c.hora_inicio)} a ${hm(c.hora_fin)}). Si igual querés guardarlo, tocá «Guardar igual».`); }
+    const c = live().find(r => r.id !== st.editR && r.quinta_id === o.quinta_id && ini(r) < fin(o) && ini(o) < fin(r));
+    if (c) { st.confirmOverlap = true; $('#r_s').textContent = 'Guardar igual'; return warn(`Ojo: se pisa con ${c.nombre} (${whenTxt(c)}). Si igual querés guardarlo, tocá «Guardar igual».`); }
   }
   $('#r_s').disabled = true;
   const res = st.editR ? await sb.from('reservas').update(o).eq('id', st.editR) : await sb.from('reservas').insert(o);
@@ -295,7 +312,7 @@ $('#export').onclick = async () => {
     const EST = { consulta: 'Consulta', confirmada: 'Confirmada', cancelada: 'Cancelada' };
     const DEP = { pendiente: 'Sin cobrar', cobrado: 'Cobrado', devuelto: 'Devuelto', retenido: 'Retenido' };
     const rows = r.data.map(x => ({
-      'Quinta': qn[x.quinta_id] || '', 'Fecha': parse(x.fecha), 'Desde': hm(x.hora_inicio), 'Hasta': hm(x.hora_fin),
+      'Quinta': qn[x.quinta_id] || '', 'Desde': parse(x.fecha), 'Hora desde': hm(x.hora_inicio), 'Hasta': parse(x.fecha_fin || x.fecha), 'Hora hasta': hm(x.hora_fin),
       'Nombre': x.nombre, 'Teléfono': x.telefono, 'DNI': x.dni, 'Personas': Number(x.personas) || 0,
       'Total': Number(x.total) || 0, 'Pagado': Number(x.pagado) || 0, 'Saldo': saldo(x),
       'Estado': EST[x.estado] || x.estado,
@@ -305,7 +322,7 @@ $('#export').onclick = async () => {
     }));
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(rows, { cellDates: true, dateNF: 'dd/mm/yyyy' });
-    ws['!cols'] = [14, 12, 8, 8, 24, 16, 12, 10, 12, 12, 12, 12, 12, 14, 30, 20, 40, 26, 18].map(w => ({ wch: w }));
+    ws['!cols'] = [14, 12, 10, 12, 10, 24, 16, 12, 10, 12, 12, 12, 12, 12, 14, 30, 20, 40, 26, 18].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Turnos');
     const ws2 = XLSX.utils.json_to_sheet(q.data.map(x => ({ 'Quinta': x.nombre, 'Estado': x.estado })));
     XLSX.utils.book_append_sheet(wb, ws2, 'Quintas');
@@ -328,7 +345,7 @@ $('#grid').onclick = e => {
   if (p) { const r = st.r.find(x => x.id === p.dataset.r); if (r) openR(r); return; }
   const d = e.target.closest('[data-d]'); if (!d) return;
   if (canWrite()) { openR(null, d.dataset.d); return; }
-  const rs = live().filter(r => r.fecha === d.dataset.d); if (rs.length) openR(rs[0]);
+  const rs = live().filter(r => r.fecha <= d.dataset.d && d.dataset.d <= ffin(r)); if (rs.length) openR(rs[0]);
 };
 $('#devolver').onclick = async e => {
   const ok = e.target.closest('[data-dev]');
@@ -343,8 +360,9 @@ $('#devolver').onclick = async e => {
 };
 $('#prox').onclick = e => { const b = e.target.closest('[data-r]'); if (b) { const r = st.r.find(x => x.id === b.dataset.r); if (r) openR(r); } };
 $('#qlist').onclick = e => { const b = e.target.closest('[data-eq]'); if (b) openQ(qById(b.dataset.eq)); };
-$('#presets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const [d, h] = CFG.turnos[+b.dataset.p]; $('#r_hi').value = d; $('#r_hf').value = h; calcForm(); };
-['#r_hi', '#r_hf', '#r_tot', '#r_pag', '#r_q', '#r_f', '#r_e', '#r_depe'].forEach(s => $(s).addEventListener('input', calcForm));
+$('#presets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const [d, h] = CFG.turnos[+b.dataset.p]; $('#r_ff').value = $('#r_f').value; $('#r_hi').value = d; $('#r_hf').value = h; calcForm(); };
+$('#r_f').addEventListener('change', () => { if (!$('#r_ff').value || $('#r_ff').value < $('#r_f').value) $('#r_ff').value = $('#r_f').value; calcForm(); });
+['#r_hi', '#r_hf', '#r_tot', '#r_pag', '#r_q', '#r_f', '#r_ff', '#r_e', '#r_depe'].forEach(s => $(s).addEventListener('input', calcForm));
 $('#fR').onsubmit = saveR; $('#r_x').onclick = closeR; $('#r_del').onclick = delR;
 $('#fQ').onsubmit = saveQ; $('#q_x').onclick = () => $('#ovQ').hidden = true;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeR(); $('#ovQ').hidden = true; } });
