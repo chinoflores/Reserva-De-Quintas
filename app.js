@@ -70,12 +70,14 @@ async function enter(session) {
   st.me = data;
   $('#me').textContent = data.nombre || email;
   $('#tabFam').hidden = !isAdmin();
+  $('#tabPlata').hidden = !canWrite();
   $('#nueva').hidden = !canWrite();
   $('#hint').hidden = !canWrite();
   show('#app');
   route();
   await loadAll();
   subscribe();
+  estadoAvisos().catch(() => {});
 }
 
 async function loadAll() {
@@ -94,6 +96,7 @@ async function loadAll() {
   const pend = st.r.filter(x => x.estado === 'consulta');
   st.seen = new Set(pend.map(x => x.id));
   if (antes) { const nuevo = pend.find(x => !antes.has(x.id)); if (nuevo) toast(`Llegó una consulta de ${nuevo.nombre}`); }
+  await loadAjustes();
   if (isAdmin()) { await loadMembers(); loadEspacio(); }
   render();
 }
@@ -114,10 +117,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && st
 
 // ---------- Vistas ----------
 function route() {
-  const fam = location.hash === '#familia' && isAdmin();
-  $('#vCal').hidden = fam; $('#vFam').hidden = !fam;
-  $('#tabCal').setAttribute('aria-current', fam ? 'false' : 'page');
+  const h = location.hash, fam = h === '#familia' && isAdmin(), pla = h === '#plata' && canWrite();
+  $('#vCal').hidden = fam || pla; $('#vFam').hidden = !fam; $('#vPlata').hidden = !pla;
+  $('#tabCal').setAttribute('aria-current', !fam && !pla ? 'page' : 'false');
   $('#tabFam').setAttribute('aria-current', fam ? 'page' : 'false');
+  $('#tabPlata').setAttribute('aria-current', pla ? 'page' : 'false');
+  if (pla) loadPlata();
 }
 window.addEventListener('hashchange', route);
 
@@ -185,6 +190,7 @@ function renderPedidos(t) {
 function renderSide() {
   const t = today();
   renderPedidos(t);
+  renderRecordar(t);
   // Depósitos cobrados de turnos que ya pasaron (o son hoy): toca revisar la casa y devolver.
   const dev = live().filter(r => r.deposito_estado === 'cobrado' && Number(r.deposito) > 0 && ffin(r) <= t).sort((a, b) => ffin(a) < ffin(b) ? -1 : 1);
   $('#devolver').innerHTML = dev.length ? `<div class="devbox"><h3>Depósitos para devolver</h3><p>Si la casa quedó en orden, devolvé el depósito y marcalo acá.</p>${dev.map(r => `
@@ -268,6 +274,7 @@ function openR(r, fecha) {
   st.pagos = []; renderPagos();
   $('#pagosNew').hidden = !!r || !w; $('#pagoAdd').hidden = !r || !w;
   if (r) loadPagos(r.id);
+  openCk(r);
   calcForm(); $('#p_c').value = 'sena'; $('#p_m').value = 'transferencia'; $('#p_file').value = ''; sugerirMonto(); $('#ovR').hidden = false;
 }
 const closeR = () => { $('#ovR').hidden = true; st.editR = null; };
@@ -467,6 +474,13 @@ $('#export').onclick = async () => {
       ws3['!cols'] = [12, 24, 12, 18, 16, 12, 12, 30].map(w => ({ wch: w }));
       XLSX.utils.book_append_sheet(wb, ws3, 'Pagos');
     }
+    const gs = await sb.from('gastos').select('*').order('fecha');
+    if (!gs.error) {
+      const ws4 = XLSX.utils.json_to_sheet(gs.data.map(g => ({ 'Fecha': parse(g.fecha), 'Qué': g.categoria, 'Monto': Number(g.monto) || 0,
+        'Quinta': qn[g.quinta_id] || 'General', 'Fijo': g.fijo ? 'Sí' : 'No', 'Detalle': g.nota, 'Comprobante': g.archivo ? 'Sí' : 'No' })), { cellDates: true, dateNF: 'dd/mm/yyyy' });
+      ws4['!cols'] = [12, 22, 12, 16, 6, 30, 12].map(w => ({ wch: w }));
+      XLSX.utils.book_append_sheet(wb, ws4, 'Gastos');
+    }
     XLSX.writeFile(wb, `turnos-quintas-${today()}.xlsx`);
     toast(`Listo: ${rows.length} turnos exportados`);
   } catch (e) {
@@ -510,6 +524,250 @@ $('#fQ').onsubmit = saveQ; $('#q_x').onclick = () => $('#ovQ').hidden = true;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeR(); $('#ovQ').hidden = true; } });
 $('#ovR').addEventListener('click', e => { if (e.target.id === 'ovR') closeR(); });
 $('#ovQ').addEventListener('click', e => { if (e.target.id === 'ovQ') $('#ovQ').hidden = true; });
+
+// ---------- Ajustes privados (dirección) ----------
+st.aj = {};
+async function loadAjustes() {
+  const { data, error } = await sb.from('ajustes').select('*');
+  if (!error) st.aj = Object.fromEntries(data.map(x => [x.clave, x.valor]));
+  if ($('#aj_dir') && document.activeElement !== $('#aj_dir')) $('#aj_dir').value = st.aj.direccion || '';
+}
+$('#fAj').onsubmit = async ev => {
+  ev.preventDefault();
+  const valor = $('#aj_dir').value.trim();
+  const { error } = await sb.from('ajustes').upsert({ clave: 'direccion', valor });
+  if (error) { toast('No se pudo guardar la dirección.'); return; }
+  st.aj.direccion = valor; toast('Dirección guardada'); render();
+};
+
+
+// ---------- Avisos al celular (Web Push) ----------
+const VAPID_PUBLIC = 'BPdI8ijLUb4BW6Ii9ACVRKL9lOm_V3v9BRXHRN6L5Mc-_GLOZug6ST_CZChVHHYHqCBv0uSJrCbHqTCJ3Vrk6Vg';
+const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64uToU8 = s => { const p = '='.repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const avLater = () => { try { return localStorage.getItem('avisosLuego') === '1'; } catch (e) { return false; } };
+let avGuardado = false;
+async function guardarSub(sub) {
+  const j = sub.toJSON();
+  const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth,
+    email: st.me.email, dispositivo: navigator.userAgent.slice(0, 160) });
+  return !error;
+}
+async function estadoAvisos() {
+  const box = $('#avisosBox'), ban = $('#avBanner');
+  if (!canWrite()) { box.hidden = true; ban.hidden = true; return; }
+  box.hidden = false;
+  const set = (txt, on, test, off) => { $('#avTxt').textContent = txt; $('#avOn').hidden = !on; $('#avTest').hidden = !test; $('#avOff').hidden = !off; };
+  if (!pushOK()) { ban.hidden = true; set('Este navegador no permite avisos. En Android, abrí la app con Chrome. En iPhone, abrila desde el ícono de la pantalla de inicio (iOS 16.4 o más nuevo).', false, false, false); return; }
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  const perm = Notification.permission;
+  if (perm === 'denied') { ban.hidden = true; set('Los avisos están bloqueados en este celular. Para habilitarlos: tocá el candado al lado de la dirección → Permisos → Notificaciones → Permitir. Después volvé acá.', false, false, false); return; }
+  if (sub && perm === 'granted') {
+    if (!avGuardado) avGuardado = await guardarSub(sub);
+    ban.hidden = true;
+    set('✓ Este celular recibe los avisos: consultas nuevas al instante y un resumen a las 9 cuando hay algo para hacer.', false, true, true);
+  } else {
+    ban.hidden = avLater();
+    set('Este celular todavía no recibe avisos. Activalos para enterarte al instante cuando alguien pide un turno.', true, false, false);
+  }
+}
+async function activarAvisos() {
+  if (!pushOK()) { estadoAvisos(); return; }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('Sin permiso no se pueden mandar avisos.'); estadoAvisos(); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToU8(VAPID_PUBLIC) });
+    avGuardado = await guardarSub(sub);
+    toast(avGuardado ? 'Avisos activados. Probá con «Probar aviso».' : 'Se activó, pero no se pudo guardar. Revisá la conexión.');
+  } catch (e) { toast('No se pudieron activar los avisos en este celular.'); }
+  estadoAvisos();
+}
+$('#avOn').onclick = activarAvisos; $('#avOn2').onclick = activarAvisos;
+$('#avLater').onclick = () => { try { localStorage.setItem('avisosLuego', '1'); } catch (e) {} $('#avBanner').hidden = true; };
+$('#avTest').onclick = async () => {
+  const b = $('#avTest'); b.disabled = true;
+  const { data, error } = await sb.functions.invoke('avisos', { body: { tipo: 'prueba' } });
+  b.disabled = false;
+  if (error) toast('No se pudo mandar la prueba. ¿Está creada la función «avisos» en Supabase?');
+  else if (!data || !data.enviados) toast('La función no encontró este celular. Tocá Desactivar y activalo de nuevo.');
+  else toast('Aviso enviado: tiene que llegar en unos segundos.');
+};
+$('#avOff').onclick = async () => {
+  try {
+    const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
+    if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+    avGuardado = false; toast('Avisos desactivados en este celular.');
+  } catch (e) { toast('No se pudo desactivar.'); }
+  estadoAvisos();
+};
+
+// ---------- Recordatorios por WhatsApp ----------
+const ckDe = r => (r && r.checklist && typeof r.checklist === 'object') ? r.checklist : {};
+function msgRecordatorio(r, cuando) {
+  const dir = st.aj.direccion || '';
+  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  const lineas = [
+    `Hola ${r.nombre}! Te recordamos tu turno de ${cuando} en la quinta: ${whenTxt(r)}.`,
+    dir ? `Dirección: ${dir} (mapa: https://maps.google.com/?q=${encodeURIComponent(dir)})` : '',
+    saldo(r) > 0 ? `Saldo a pagar: ${money(saldo(r))}.` : '',
+    Number(r.deposito) > 0 && r.deposito_estado === 'pendiente' ? `Depósito de garantía: ${money(r.deposito)} (se devuelve al día siguiente si la casa queda en orden).` : '',
+    `Reglamento: ${base}reglamento.html`,
+    '¡Los esperamos!'
+  ];
+  return lineas.filter(Boolean).join('\n');
+}
+function renderRecordar(t) {
+  const man = addDays(t, 1);
+  const rs = live().filter(r => r.estado === 'confirmada' && (r.fecha === t || r.fecha === man)).sort((a, b) => ini(a) < ini(b) ? -1 : 1);
+  if (!rs.length) { $('#recordar').innerHTML = ''; return; }
+  $('#recordar').innerHTML = `<div class="recbox"><h3>Hoy y mañana</h3><p>${st.aj.direccion ? 'Mandales el recordatorio con la dirección, el saldo y el reglamento.' : (isAdmin() ? 'Cargá la dirección de la quinta en «Familia y quintas» para que vaya en el recordatorio.' : 'Recordatorios para mandar.')}</p>${rs.map(r => {
+    const cuando = r.fecha === t ? 'hoy' : 'mañana';
+    const wa = canWrite() ? waCliente(r.telefono, msgRecordatorio(r, cuando)) : '';
+    const env = ckDe(r).recordatorio;
+    return `<div class="devrow"><div><b>${esc(r.nombre)}</b> · ${esc(cuando)}<small>${esc(whenTxt(r))}${saldo(r) > 0 ? ' · debe ' + money(saldo(r)) : ''}</small>${env ? `<span class="sent">Recordatorio enviado el ${esc(short(env))}</span>` : ''}</div>
+      <div class="acts2">${wa ? `<a class="wa2" href="${esc(wa)}" target="_blank" rel="noopener" data-rec="${esc(r.id)}">${env ? 'Reenviar' : 'Recordatorio'}</a>` : (canWrite() && !r.telefono ? '<small>Sin teléfono</small>' : '')}<button type="button" class="ret" data-r="${esc(r.id)}">Abrir</button></div></div>`;
+  }).join('')}</div>`;
+}
+$('#recordar').onclick = e => {
+  const a = e.target.closest('[data-rec]');
+  if (a) { const r = st.r.find(x => x.id === a.dataset.rec); if (r) guardarCk(r.id, { ...ckDe(r), recordatorio: today() }, true); return; }
+  const b = e.target.closest('button[data-r]'); if (b) { const r = st.r.find(x => x.id === b.dataset.r); if (r) openR(r); }
+};
+
+// ---------- Checklist de entrega y devolución ----------
+const CK = window.CHECKLIST || [];
+st.ckTab = 'entrega';
+function openCk(r) {
+  $('#ckBox').hidden = !r;
+  if (!r) return;
+  st.ck = JSON.parse(JSON.stringify(ckDe(r)));
+  st.ckTab = r.fecha <= today() && ckDe(r).entrega ? 'devolucion' : 'entrega';
+  renderCk();
+}
+function renderCk() {
+  const tab = st.ckTab, d = st.ck[tab] || {}, items = d.items || {}, w = canWrite();
+  document.querySelectorAll('[data-ck]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ck === tab));
+  $('#ckList').innerHTML = CK.map(([k, txt]) => `<label class="ckitem"><input type="checkbox" data-it="${esc(k)}" ${items[k] ? 'checked' : ''} ${w ? '' : 'disabled'}><span>${esc(txt)}</span></label>`).join('');
+  $('#ck_nota').value = d.nota || ''; $('#ck_nota').disabled = !w;
+  const n = CK.filter(([k]) => items[k]).length;
+  $('#ckEstado').textContent = n === CK.length ? `✓ ${tab === 'entrega' ? 'Entrega' : 'Devolución'} completa${d.at ? ' (' + short(d.at) + ')' : ''}.` : `${n} de ${CK.length} revisados.` + (tab === 'devolucion' ? ' Si falta o se rompió algo, anotalo y retené el depósito.' : '');
+}
+let ckT;
+async function guardarCk(id, ck, avisar) {
+  const r = st.r.find(x => x.id === id); if (r) r.checklist = ck;
+  const { error } = await sb.from('reservas').update({ checklist: ck }).eq('id', id);
+  if (error) toast(/checklist/.test(error.message || '') ? 'Falta correr el SQL del checklist en Supabase.' : 'No se pudo guardar el checklist.');
+  else if (avisar) render();
+}
+function ckCambio() {
+  const tab = st.ckTab, d = st.ck[tab] = st.ck[tab] || { items: {} };
+  d.items = d.items || {};
+  document.querySelectorAll('#ckList [data-it]').forEach(i => { d.items[i.dataset.it] = i.checked; });
+  d.nota = $('#ck_nota').value.trim(); d.at = today();
+  renderCkEstado();
+  clearTimeout(ckT); const id = st.editR, ck = JSON.parse(JSON.stringify(st.ck));
+  ckT = setTimeout(() => guardarCk(id, ck), 500);
+}
+function renderCkEstado() {
+  const d = st.ck[st.ckTab] || {}, items = d.items || {}, n = CK.filter(([k]) => items[k]).length;
+  $('#ckEstado').textContent = n === CK.length ? `✓ ${st.ckTab === 'entrega' ? 'Entrega' : 'Devolución'} completa.` : `${n} de ${CK.length} revisados.` + (st.ckTab === 'devolucion' ? ' Si falta o se rompió algo, anotalo y retené el depósito.' : '');
+}
+$('#ckList').addEventListener('change', ckCambio);
+$('#ck_nota').addEventListener('input', ckCambio);
+$('#ckBox').addEventListener('click', e => { const b = e.target.closest('[data-ck]'); if (!b) return; st.ckTab = b.dataset.ck; renderCk(); });
+
+// ---------- Plata: gastos y ganancia ----------
+const CATS = ['Jardinero', 'Piletero', 'Limpieza', 'Luz', 'Agua', 'Gas', 'Internet', 'Impuestos (ABL, inmobiliario)', 'Mantenimiento y arreglos', 'Productos (cloro, limpieza)', 'Compras (muebles, camas, vajilla)', 'Publicidad', 'Otros'];
+st.py = now.getFullYear(); st.pm = now.getMonth(); st.gastos = []; st.pagosMes = []; st.delG = null;
+const mesKey = (y, m) => y + '-' + pad(m + 1);
+async function loadPlata() {
+  const desde = iso(new Date(st.py, st.pm - 5, 1)), hasta = iso(new Date(st.py, st.pm + 1, 0));
+  const [g, p] = await Promise.all([
+    sb.from('gastos').select('*').gte('fecha', desde).order('fecha'),
+    sb.from('pagos').select('fecha,concepto,monto').gte('fecha', desde).order('fecha')
+  ]);
+  if (g.error) { $('#pFigs').innerHTML = `<div class="note">${/gastos/.test(g.error.message || '') ? 'Falta correr el SQL de gastos en Supabase.' : 'No se pudieron traer los gastos.'}</div>`; st.gastos = []; }
+  else st.gastos = g.data.filter(x => x.fecha <= hasta);
+  st.pagosMes = p.error ? [] : p.data.filter(x => x.fecha <= hasta);
+  renderPlata();
+}
+function numsMes(y, m) {
+  const k = mesKey(y, m);
+  const fact = live().filter(r => r.estado === 'confirmada' && r.fecha.slice(0, 7) === k).reduce((s, r) => s + (Number(r.total) || 0), 0);
+  const cobr = st.pagosMes.filter(x => x.fecha.slice(0, 7) === k && (x.concepto === 'sena' || x.concepto === 'saldo')).reduce((s, x) => s + Number(x.monto), 0);
+  const gast = st.gastos.filter(x => x.fecha.slice(0, 7) === k).reduce((s, x) => s + Number(x.monto), 0);
+  return { fact, cobr, gast, gan: fact - gast };
+}
+function renderPlata() {
+  $('#pMes').textContent = 'Plata · ' + MES[st.pm] + ' ' + st.py;
+  const n = numsMes(st.py, st.pm);
+  $('#pFigs').innerHTML = [['Facturado', money(n.fact), ''], ['Cobrado (pagos cargados)', money(n.cobr), ''], ['Gastos', money(n.gast), ''], ['Ganancia', money(n.gan), n.gan < 0 ? 'neg' : 'gan']]
+    .map(([l, v, c]) => `<div class="pfig ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  const meses = [...Array(6)].map((_, i) => { const d = new Date(st.py, st.pm - 5 + i, 1); return [d.getFullYear(), d.getMonth()]; });
+  const vals = meses.map(([y, m]) => numsMes(y, m)), max = Math.max(1, ...vals.flatMap(v => [v.fact, v.gast]));
+  $('#pBars').innerHTML = meses.map(([y, m], i) => { const v = vals[i];
+    return `<div class="barrow"><span>${M3[m]}</span><div class="b"><i class="f" style="width:${v.fact / max * 100}%"></i><i class="g" style="width:${v.gast / max * 100}%"></i><small>${money(v.fact)} − ${money(v.gast)} = <b>${money(v.gan)}</b></small></div></div>`; }).join('')
+    + '<div class="barkey"><span><i style="background:var(--band)"></i>Facturado</span><span><i style="background:#e0663a"></i>Gastos</span></div>';
+  const k = mesKey(st.py, st.pm), gm = st.gastos.filter(x => x.fecha.slice(0, 7) === k);
+  const qn = Object.fromEntries(st.q.map(q => [q.id, q.nombre]));
+  $('#gList').innerHTML = gm.length ? gm.map(g => `<div class="gasto"><div><b>${esc(g.categoria)}</b> · ${money(g.monto)}${g.fijo ? ' <span class="tag">Fijo</span>' : ''}<small>${esc(short(g.fecha))} · ${esc(qn[g.quinta_id] || 'General')}${g.nota ? ' · ' + esc(g.nota) : ''}</small></div>
+    <div class="acts2">${g.archivo ? `<button type="button" data-gver="${esc(g.id)}">Ver</button>` : ''}<button type="button" data-gdel="${esc(g.id)}">${st.delG === g.id ? '¿Seguro?' : 'Quitar'}</button></div></div>`).join('')
+    : '<p class="pagos-vacio">Todavía no hay gastos cargados en este mes.</p>';
+  $('#g_c').innerHTML = CATS.map(c => `<option>${esc(c)}</option>`).join('');
+  $('#g_q').innerHTML = '<option value="">General (todas)</option>' + st.q.map(q => `<option value="${esc(q.id)}">${esc(q.nombre)}</option>`).join('');
+  if (!$('#g_f').value || $('#g_f').value.slice(0, 7) !== k) $('#g_f').value = k === today().slice(0, 7) ? today() : k + '-01';
+}
+const pMove = d => { st.pm += d; if (st.pm < 0) { st.pm = 11; st.py--; } if (st.pm > 11) { st.pm = 0; st.py++; } loadPlata(); };
+$('#pPrev').onclick = () => pMove(-1); $('#pNext').onclick = () => pMove(1);
+$('#pHoy').onclick = () => { st.py = now.getFullYear(); st.pm = now.getMonth(); loadPlata(); };
+$('#fG').onsubmit = async ev => {
+  ev.preventDefault();
+  const monto = +$('#g_m').value || 0, f = $('#g_file').files[0];
+  if (!monto) { toast('Poné el monto.'); return; }
+  const b = $('#g_add'); b.disabled = true; b.textContent = f ? 'Subiendo…' : 'Guardando…';
+  try {
+    let archivo = '';
+    if (f) {
+      const { blob, ext, type } = await achicar(f);
+      archivo = `gastos/${$('#g_f').value}-${Date.now()}.${ext}`;
+      const up = await sb.storage.from('comprobantes').upload(archivo, blob, { contentType: type });
+      if (up.error) throw up.error;
+    }
+    const { error } = await sb.from('gastos').insert({ fecha: $('#g_f').value, categoria: $('#g_c').value, monto, quinta_id: $('#g_q').value || null,
+      fijo: $('#g_fijo').checked, nota: $('#g_n').value.trim(), archivo });
+    if (error) throw error;
+    $('#g_m').value = ''; $('#g_n').value = ''; $('#g_file').value = ''; $('#g_fijo').checked = false;
+    toast('Gasto agregado'); loadPlata();
+  } catch (e) { toast('No se pudo guardar el gasto.'); }
+  finally { b.disabled = false; b.textContent = '+ Agregar gasto'; }
+};
+$('#gFijos').onclick = async () => {
+  const prev = new Date(st.py, st.pm - 1, 1), kp = mesKey(prev.getFullYear(), prev.getMonth()), k = mesKey(st.py, st.pm);
+  const fijos = st.gastos.filter(g => g.fijo && g.fecha.slice(0, 7) === kp);
+  const ya = st.gastos.filter(g => g.fecha.slice(0, 7) === k);
+  const nuevos = fijos.filter(g => !ya.some(x => x.categoria === g.categoria && x.nota === g.nota && (x.quinta_id || '') === (g.quinta_id || '')))
+    .map(g => ({ fecha: k + '-' + g.fecha.slice(8, 10), categoria: g.categoria, monto: g.monto, quinta_id: g.quinta_id, fijo: true, nota: g.nota }));
+  if (!fijos.length) { toast(`No hay gastos fijos cargados en ${MES[prev.getMonth()]}.`); return; }
+  if (!nuevos.length) { toast('Los gastos fijos de este mes ya están cargados.'); return; }
+  const fixDia = nuevos.map(n => { const ult = new Date(st.py, st.pm + 1, 0).getDate(); if (+n.fecha.slice(8) > ult) n.fecha = k + '-' + pad(ult); return n; });
+  const { error } = await sb.from('gastos').insert(fixDia);
+  toast(error ? 'No se pudieron copiar.' : `Copiados ${nuevos.length} gastos fijos. Revisá si cambió algún monto.`); loadPlata();
+};
+$('#gList').onclick = async e => {
+  const v = e.target.closest('[data-gver]');
+  if (v) { const g = st.gastos.find(x => x.id === v.dataset.gver); if (!g) return; const win = window.open('', '_blank');
+    const { data, error } = await sb.storage.from('comprobantes').createSignedUrl(g.archivo, 600);
+    if (error || !data) { if (win) win.close(); toast('No se pudo abrir.'); return; } if (win) win.location = data.signedUrl; else location.href = data.signedUrl; return; }
+  const d = e.target.closest('[data-gdel]'); if (!d) return;
+  const g = st.gastos.find(x => x.id === d.dataset.gdel); if (!g) return;
+  if (st.delG !== g.id) { st.delG = g.id; renderPlata(); return; }
+  st.delG = null;
+  if (g.archivo) await sb.storage.from('comprobantes').remove([g.archivo]);
+  const { error } = await sb.from('gastos').delete().eq('id', g.id);
+  toast(error ? 'No se pudo quitar.' : 'Gasto quitado'); loadPlata();
+};
 
 // ---------- Arranque ----------
 sb.auth.onAuthStateChange((event, session) => { setTimeout(() => enter(session), 0); });

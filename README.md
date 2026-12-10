@@ -75,7 +75,21 @@ El día 1 de cada mes a las 9, la tarea «Resumen mensual» manda un mail con el
 ### 10. Manual
 `ayuda.html` (botón «Ayuda» en la app) e `imprimir.html` (una hoja A4 para la heladera). Las capturas de `ayuda/` son con datos de ejemplo.
 
-### 11. Ponerla en el celular
+### 11. Reglamento, checklist, recordatorios y gastos
+Corré `supabase/07-gastos-checklist.sql`.
+- `reglamento.html`: reglamento de la casa. En la página de reservas hay que tildar «Acepto» para mandar el pedido.
+- Checklist de entrega y devolución en cada turno (la lista está en `checklist.js`).
+- Recuadro «Hoy y mañana» con el recordatorio por WhatsApp. La dirección se carga en «Familia y quintas» y se guarda en la base (no en el código, que es público).
+- Pestaña «Plata»: gastos (fijos y variables), facturado y ganancia por mes. El resumen mensual también los incluye.
+
+### 12. Avisos al celular (Web Push, sin apps extra)
+1. Corré `supabase/09-web-push.sql`. Al final muestra la clave **AVISO_SECRET** y si quedó programado el resumen de las 9.
+2. Supabase → Edge Functions → nueva función **avisos** con el código de `supabase/functions/avisos/index.ts`, y con **Verify JWT desactivado**.
+3. Secretos de la función: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (mailto:…) y `AVISO_SECRET`. La clave pública VAPID también está en `app.js` (`VAPID_PUBLIC`); la privada nunca va al repo.
+4. Cada persona abre la app, toca **Activar avisos** → Permitir → **Probar aviso**.
+Avisa al instante cuando entra un pedido web y todos los días a las 9 si hay turnos mañana, depósitos para devolver o consultas sin responder. Solo a quienes pueden cargar (administrador y editores).
+
+### 13. Ponerla en el celular
 - **Android (Chrome):** abrir el link → tres puntitos → «Agregar a la pantalla principal» o «Instalar app».
 - **iPhone (Safari):** abrir el link → botón compartir → «Agregar a inicio».
 
@@ -100,6 +114,9 @@ El día 1 de cada mes a las 9, la tarea «Resumen mensual» manda un mail con el
 - `ayuda.html`, `imprimir.html`, `ayuda/`: manual de uso.
 - `scripts/resumen_mensual.py`, `.github/workflows/resumen-mensual.yml`: resumen mensual por mail.
 - `supabase/06-resumen-mensual.sql`: permiso de lectura para el resumen.
+- `supabase/07-gastos-checklist.sql`: gastos, checklist y ajustes privados.
+- `supabase/09-web-push.sql`, `supabase/functions/avisos/`: avisos al celular (Web Push).
+- `reglamento.html`, `checklist.js`: reglamento y lista de entrega/devolución.
 - `reservar.html`, `fotos/`: página para clientes.
 - `privacidad.html`: política de privacidad (la pide Google).
 - `.github/workflows/mantener-activa.yml`: tarea que evita que Supabase pause la base.
