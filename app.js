@@ -374,7 +374,7 @@ $('#pagosList').onclick = async e => {
   const v = e.target.closest('[data-ver]');
   if (v) {
     const p = st.pagos.find(x => x.id === v.dataset.ver); if (!p) return;
-    const win = window.open('', '_blank');
+    const win = window.open('', '_blank'); if (win) win.opener = null;
     const { data, error } = await sb.storage.from('comprobantes').createSignedUrl(p.archivo, 600);
     if (error || !data) { if (win) win.close(); toast('No se pudo abrir el comprobante.'); return; }
     if (win) win.location = data.signedUrl; else location.href = data.signedUrl;
@@ -474,7 +474,7 @@ function loadScript(src) {
 $('#export').onclick = async () => {
   const b = $('#export'); b.disabled = true; b.textContent = 'Preparando…';
   try {
-    if (!window.XLSX) await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+    if (!window.XLSX) await loadScript('vendor/xlsx.full.min.js');
     const [q, r] = await Promise.all([
       sb.from('quintas').select('*').order('orden'),
       sb.from('reservas').select('*').order('fecha').order('hora_inicio')
@@ -807,7 +807,7 @@ $('#gFijos').onclick = async () => {
 };
 $('#gList').onclick = async e => {
   const v = e.target.closest('[data-gver]');
-  if (v) { const g = st.gastos.find(x => x.id === v.dataset.gver); if (!g) return; const win = window.open('', '_blank');
+  if (v) { const g = st.gastos.find(x => x.id === v.dataset.gver); if (!g) return; const win = window.open('', '_blank'); if (win) win.opener = null;
     const { data, error } = await sb.storage.from('comprobantes').createSignedUrl(g.archivo, 600);
     if (error || !data) { if (win) win.close(); toast('No se pudo abrir.'); return; } if (win) win.location = data.signedUrl; else location.href = data.signedUrl; return; }
   const d = e.target.closest('[data-gdel]'); if (!d) return;

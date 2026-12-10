@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cpxfnlzswylrixxfhdtw.supabase.co; connect-src 'self' https://cpxfnlzswylrixxfhdtw.supabase.co wss://cpxfnlzswylrixxfhdtw.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Reservas Quintas</title>
 <meta name="theme-color" content="#1d6b3c">
@@ -442,7 +444,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--band);outline-of
 <script src="config.js"></script>
 <script src="precios.js"></script>
 <script src="checklist.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="vendor/supabase.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

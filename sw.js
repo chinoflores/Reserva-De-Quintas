@@ -1,6 +1,6 @@
 // Guarda una copia de la app para que abra rápido. Los datos siempre vienen de internet.
-const CACHE = 'quintas-v17';
-const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'precios.js', 'checklist.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+const CACHE = 'quintas-v18';
+const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'precios.js', 'checklist.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 // Si falta algún archivo, igual se instala (antes, un faltante frenaba la actualización).
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

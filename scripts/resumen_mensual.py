@@ -129,6 +129,10 @@ def hoja(wb, titulo, cabecera, filas, anchos, primera=False):
         c.alignment = Alignment(vertical="center")
     for fila in filas:
         ws.append(fila)
+        # Un nombre que empiece con «=» no se tiene que ejecutar como fórmula al abrir el Excel.
+        for c in ws[ws.max_row]:
+            if isinstance(c.value, str) and c.value[:1] in "=+-@":
+                c.data_type = "s"
     for i, w in enumerate(anchos):
         ws.column_dimensions[ws.cell(1, i + 1).column_letter].width = w
     for col in ws.iter_cols(min_row=2):

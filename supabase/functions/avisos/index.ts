@@ -38,6 +38,16 @@ const plata = (n: number) => "$" + Math.round(n).toLocaleString("es-AR");
 
 type Aviso = { title: string; body: string; tag: string; url?: string };
 
+// Compara la clave sin delatar por el tiempo de respuesta cuántas letras coinciden.
+function igual(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return d === 0;
+}
+// Los avisos solo salen hacia los servicios de notificación de Google, Mozilla, Microsoft y Apple.
+const PUSH_OK = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com|web\.push\.apple\.com)\//;
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "solo POST" }, 405);
@@ -53,7 +63,7 @@ Deno.serve(async (req) => {
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { /* cuerpo vacío */ }
   const tipo = String(body.tipo ?? "");
-  const interno = env("AVISO_SECRET") !== "" && req.headers.get("x-aviso-secret") === env("AVISO_SECRET");
+  const interno = env("AVISO_SECRET").length >= 20 && igual(req.headers.get("x-aviso-secret") ?? "", env("AVISO_SECRET"));
 
   let destinatarios: string[] | null = null; // null = toda la familia que puede cargar
   let avisos: Aviso[] = [];
@@ -109,7 +119,7 @@ Deno.serve(async (req) => {
     const { data: ms } = await db.from("members").select("email,role").in("role", ["admin", "editor"]);
     permitidos = new Set((ms ?? []).map((m) => m.email));
   }
-  const objetivo = (subs ?? []).filter((s) => destinatarios || permitidos.has(s.email));
+  const objetivo = (subs ?? []).filter((s) => (destinatarios || permitidos.has(s.email)) && PUSH_OK.test(s.endpoint));
 
   let enviados = 0, fallidos = 0;
   const vencidos: string[] = [];
