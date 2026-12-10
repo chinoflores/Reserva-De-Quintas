@@ -1,5 +1,5 @@
 // Guarda una copia de la app para que abra rápido. Los datos siempre vienen de internet.
-const CACHE = 'quintas-v14';
+const CACHE = 'quintas-v15';
 const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'precios.js', 'checklist.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -29,3 +29,6 @@ self.addEventListener('notificationclick', e => {
     return self.clients.openWindow(url);
   }));
 });
+
+// Diagnóstico: la app pregunta qué versión del service worker está activa.
+self.addEventListener('message', e => { if (e.data === 'version' && e.ports[0]) e.ports[0].postMessage(CACHE); });

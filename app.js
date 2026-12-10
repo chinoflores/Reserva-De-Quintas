@@ -557,7 +557,7 @@ async function estadoAvisos() {
   const box = $('#avisosBox'), ban = $('#avBanner');
   if (!canWrite()) { box.hidden = true; ban.hidden = true; return; }
   box.hidden = false;
-  const set = (txt, on, test, off) => { $('#avTxt').textContent = txt; $('#avOn').hidden = !on; $('#avTest').hidden = !test; $('#avOff').hidden = !off; };
+  const set = (txt, on, test, off) => { $('#avTxt').textContent = txt; $('#avOn').hidden = !on; $('#avTest').hidden = !test; $('#avOff').hidden = !off; $('#avLocal').hidden = !test; };
   if (!pushOK()) { ban.hidden = true; set('Este navegador no permite avisos. En Android, abrí la app con Chrome. En iPhone, abrila desde el ícono de la pantalla de inicio (iOS 16.4 o más nuevo).', false, false, false); return; }
   const reg = await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.getSubscription();
@@ -593,6 +593,18 @@ $('#avTest').onclick = async () => {
   if (error) toast('No se pudo mandar la prueba. ¿Está creada la función «avisos» en Supabase?');
   else if (!data || !data.enviados) toast('La función no encontró este celular. Tocá Desactivar y activalo de nuevo.');
   else toast('Aviso enviado: tiene que llegar en unos segundos.');
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    const v = await new Promise(ok => { const ch = new MessageChannel(); ch.port1.onmessage = e => ok(e.data); (reg.active || navigator.serviceWorker.controller).postMessage('version', [ch.port2]); setTimeout(() => ok('?'), 1500); });
+    $('#avDiag').textContent = `Diagnóstico: servidor ${error ? 'con error' : 'ok'} · enviados ${data ? data.enviados : 0}, fallidos ${data ? data.fallidos : '?'}, vencidos ${data ? data.vencidos : '?'} · app ${v} · canal ${sub ? new URL(sub.endpoint).host : 'sin suscripción'} · permiso ${Notification.permission}`;
+  } catch (e) { $('#avDiag').textContent = 'Diagnóstico: ' + e.message; }
+};
+$('#avLocal').onclick = async () => {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification('Prueba solo de este celular', { body: 'Si ves esto, el celular muestra los avisos bien.', icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: 'local' });
+    toast('Listo: si no apareció arriba, el celular está tapando los avisos de Chrome.');
+  } catch (e) { toast('El celular no dejó mostrar el aviso: ' + e.message); }
 };
 $('#avOff').onclick = async () => {
   try {
