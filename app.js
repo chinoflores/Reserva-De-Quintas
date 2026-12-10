@@ -93,6 +93,7 @@ async function loadAll() {
   $('#msg').innerHTML = '';
   const antes = st.seen;
   st.q = q.data; st.r = rr.data;
+  st.hasResp = st.r.some(x => 'respondida_at' in x);
   const pend = st.r.filter(x => x.estado === 'consulta');
   st.seen = new Set(pend.map(x => x.id));
   if (antes) { const nuevo = pend.find(x => !antes.has(x.id)); if (nuevo) toast(`Llegó una consulta de ${nuevo.nombre}`); }
@@ -170,21 +171,51 @@ function waCliente(tel, txt) {
   else { if (d.startsWith('0')) d = d.slice(1); if (d.length !== 10) return ''; d = '549' + d; }
   return 'https://wa.me/' + d + '?text=' + encodeURIComponent(txt);
 }
+const sinResp = r => !st.hasResp || !r.respondida_at;
+function haceTxt(ts) {
+  const min = Math.round((Date.now() - new Date(ts)) / 6e4);
+  if (min < 60) return min < 2 ? 'recién' : `hace ${min} min`;
+  const h = Math.round(min / 60); if (h < 24) return `hace ${h} h`;
+  const d = Math.round(h / 24); return d === 1 ? 'ayer' : `hace ${d} días`;
+}
 function renderPedidos(t) {
   const ped = live().filter(r => r.estado === 'consulta' && ffin(r) >= t)
     .sort((a, b) => (b.created_at || '') < (a.created_at || '') ? -1 : 1);
-  $('#pedidos').innerHTML = !ped.length ? '' : `<div class="inbox"><h3>Consultas por responder (${ped.length})</h3>
-    <p>Abrí cada una para confirmarla (con precio y seña) o pasala a Cancelada si no va.</p>${ped.map(r => {
-      const q = qById(r.quinta_id);
-      const why = String(r.notas || '').split('\n').filter(l => /^(Motivo|Pide otro horario):/.test(l)).join(' · ');
-      const fresh = r.created_at && (Date.now() - new Date(r.created_at)) < 864e5;
-      const wa = canWrite() ? waCliente(r.telefono, `Hola ${r.nombre}! Te escribo por tu consulta para el ${whenTxt(r)} en la quinta.`) : '';
-      return `<div class="devrow"><div><b>${esc(r.nombre)}</b>${r.creado_por === 'web' ? '<span class="tag web">Pedido web</span>' : ''}${fresh ? '<span class="new">Nueva</span>' : ''}
-        <small>${esc(whenTxt(r))} · ${esc(q?.nombre || '')}${r.personas ? ' · ' + esc(r.personas) + ' personas' : ''}${r.telefono ? ' · ' + esc(r.telefono) : ''}</small>
-        ${why ? `<span class="why">${esc(why)}</span>` : ''}</div>
-        <div class="acts2">${wa ? `<a class="wa2" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}<button type="button" class="ok2" data-r="${esc(r.id)}">Abrir</button></div></div>`;
-    }).join('')}</div>`;
-  try { if ('setAppBadge' in navigator) ped.length ? navigator.setAppBadge(ped.length) : navigator.clearAppBadge(); } catch (e) {}
+  const por = ped.filter(sinResp), esp = ped.filter(r => !sinResp(r))
+    .sort((a, b) => (a.respondida_at || '') < (b.respondida_at || '') ? -1 : 1);
+  const fila = (r, resp) => {
+    const q = qById(r.quinta_id);
+    const why = String(r.notas || '').split('\n').filter(l => /^(Motivo|Pide otro horario):/.test(l)).join(' · ');
+    const fresh = !resp && r.created_at && (Date.now() - new Date(r.created_at)) < 864e5;
+    const msg = resp ? `Hola ${r.nombre}! ¿Pudiste ver lo de la quinta para el ${whenTxt(r)}? Si querés reservar, te paso los datos para la seña.`
+      : `Hola ${r.nombre}! Te escribo por tu consulta para el ${whenTxt(r)} en la quinta.`;
+    const wa = canWrite() ? waCliente(r.telefono, msg) : '';
+    const viejo = resp && (Date.now() - new Date(r.respondida_at)) > 2 * 864e5;
+    const quien = resp && r.respondida_por && r.respondida_por !== (st.me?.nombre || st.me?.email) ? ` (${esc(r.respondida_por)})` : '';
+    const estado = !resp ? '' : `<span class="resp ${viejo ? 'viejo' : ''}">✓ Último mensaje ${esc(haceTxt(r.respondida_at))}${quien}${viejo ? ' · sin novedades, ¿le escribís de nuevo?' : ''}</span>`;
+    const tilde = !canWrite() || !st.hasResp ? '' : resp ? `<button type="button" class="link sm" data-unresp="${esc(r.id)}">Falta responder</button>`
+      : `<button type="button" class="ret" data-resp="${esc(r.id)}">✓ Ya respondí</button>`;
+    return `<div class="devrow"><div><b>${esc(r.nombre)}</b>${r.creado_por === 'web' ? '<span class="tag web">Pedido web</span>' : ''}${fresh ? '<span class="new">Nueva</span>' : ''}
+      <small>${esc(whenTxt(r))} · ${esc(q?.nombre || '')}${r.personas ? ' · ' + esc(r.personas) + ' personas' : ''}${r.telefono ? ' · ' + esc(r.telefono) : ''}</small>
+      ${why ? `<span class="why">${esc(why)}</span>` : ''}${estado}</div>
+      <div class="acts2">${wa ? `<a class="wa2" href="${esc(wa)}" target="_blank" rel="noopener" data-wa="${esc(r.id)}">WhatsApp</a>` : ''}${tilde}<button type="button" class="ok2" data-r="${esc(r.id)}">Abrir</button></div></div>`;
+  };
+  $('#pedidos').innerHTML = !ped.length ? '' : `<div class="inbox">
+    ${por.length ? `<h3>Por responder (${por.length})</h3>
+      ${st.hasResp && canWrite() ? '<p>Al tocar WhatsApp queda marcada como respondida. Si le contestaste por otro lado, tocá «Ya respondí».</p>' : '<p>Abrí cada una para confirmarla (con precio y seña) o pasala a Cancelada si no va.</p>'}${por.map(r => fila(r, false)).join('')}`
+      : '<h3>Todas respondidas ✓</h3>'}
+    ${esp.length ? `<h4 class="esp">Respondidas, esperando seña (${esp.length})</h4>
+      <p>Cuando paguen la seña, abrila y cargá el pago. Si no va, pasala a Cancelada.</p>${esp.map(r => fila(r, true)).join('')}` : ''}</div>`;
+  try { if ('setAppBadge' in navigator) por.length ? navigator.setAppBadge(por.length) : navigator.clearAppBadge(); } catch (e) {}
+}
+async function marcarResp(id, si) {
+  const r = st.r.find(x => x.id === id); if (!r || !canWrite() || !st.hasResp) return;
+  const antes = [r.respondida_at, r.respondida_por];
+  const upd = si ? { respondida_at: new Date().toISOString(), respondida_por: st.me?.nombre || st.me?.email || '' } : { respondida_at: null, respondida_por: null };
+  Object.assign(r, upd); renderPedidos(today());
+  const { error } = await sb.from('reservas').update(upd).eq('id', id);
+  if (error) { [r.respondida_at, r.respondida_por] = antes; renderPedidos(today()); toast('No se pudo guardar. Probá de nuevo.'); return false; }
+  return true;
 }
 
 function renderSide() {
@@ -377,6 +408,7 @@ async function saveR(ev) {
     if (c) { st.confirmOverlap = true; $('#r_s').textContent = 'Guardar igual'; return warn(`Ojo: se pisa con ${c.nombre} (${whenTxt(c)}). Si igual querés guardarlo, tocá «Guardar igual».`); }
   }
   $('#r_s').disabled = true;
+  if (!st.editR && o.estado === 'consulta' && st.hasResp) { o.respondida_at = new Date().toISOString(); o.respondida_por = st.me?.nombre || st.me?.email || ''; }
   const res = st.editR ? await sb.from('reservas').update(o).eq('id', st.editR) : await sb.from('reservas').insert(o);
   $('#r_s').disabled = false;
   if (res.error) return warn('No se pudo guardar. Revisá la conexión y probá de nuevo.');
@@ -513,7 +545,13 @@ $('#devolver').onclick = async e => {
   const ret = e.target.closest('[data-r]');
   if (ret) { const r = st.r.find(x => x.id === ret.dataset.r); if (r) { openR(r); $('#r_depe').value = 'retenido'; calcForm(); $('#r_depn').focus(); } }
 };
-$('#pedidos').onclick = e => { const b = e.target.closest('button[data-r]'); if (b) { const r = st.r.find(x => x.id === b.dataset.r); if (r) openR(r); } };
+$('#pedidos').onclick = async e => {
+  const b = e.target.closest('button[data-r]'); if (b) { const r = st.r.find(x => x.id === b.dataset.r); if (r) openR(r); return; }
+  // WhatsApp: el link se abre igual; además queda anotado cuándo y quién le escribió.
+  const w = e.target.closest('a[data-wa]'); if (w) { marcarResp(w.dataset.wa, true); return; }
+  const y = e.target.closest('[data-resp]'); if (y) { if (await marcarResp(y.dataset.resp, true)) toast('Marcada como respondida'); return; }
+  const n = e.target.closest('[data-unresp]'); if (n) { if (await marcarResp(n.dataset.unresp, false)) toast('Volvió a «Por responder»'); }
+};
 $('#prox').onclick = e => { const b = e.target.closest('[data-r]'); if (b) { const r = st.r.find(x => x.id === b.dataset.r); if (r) openR(r); } };
 $('#qlist').onclick = e => { const b = e.target.closest('[data-eq]'); if (b) openQ(qById(b.dataset.eq)); };
 $('#presets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const [d, h] = CFG.turnos[+b.dataset.p]; $('#r_ff').value = $('#r_f').value; $('#r_hi').value = d; $('#r_hf').value = h; calcForm(); };

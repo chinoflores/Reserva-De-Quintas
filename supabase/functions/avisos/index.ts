@@ -90,7 +90,9 @@ Deno.serve(async (req) => {
     const partes: string[] = [];
     if (manana.length) partes.push(`Mañana: ${manana.map((r) => `${r.nombre} (${hm(r.hora_inicio)})`).join(", ")}. Mandá el recordatorio.`);
     if (deps.length) partes.push(`${deps.length === 1 ? "1 depósito" : deps.length + " depósitos"} para devolver (${plata(deps.reduce((s, r) => s + Number(r.deposito), 0))}).`);
-    if (cons.length) partes.push(`${cons.length === 1 ? "1 consulta" : cons.length + " consultas"} sin responder.`);
+    // Si ya existe la marca de respondida (SQL 10), cuenta solo las que nadie contestó.
+    const sinResp = cons.filter((r) => !("respondida_at" in r) || !r.respondida_at);
+    if (sinResp.length) partes.push(`${sinResp.length === 1 ? "1 consulta" : sinResp.length + " consultas"} sin responder.`);
     if (!partes.length) return json({ enviados: 0, motivo: "nada para hoy" });
     avisos = [{ title: "Quintas: para hoy", body: partes.join(" "), tag: `diario-${hoy}` }];
   } else {
