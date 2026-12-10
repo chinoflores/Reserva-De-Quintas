@@ -63,7 +63,7 @@ def mes_objetivo():
 def _get(path, binary=False):
     """GET a Supabase con la clave secreta. Prueba primero solo con 'apikey' y, si el
     servidor la rechaza, repite agregando 'Authorization'."""
-    last = None
+    last, last_msg = None, ""
     for headers in ({"apikey": KEY}, {"apikey": KEY, "Authorization": f"Bearer {KEY}"}):
         req = urllib.request.Request(URL + path, headers=headers)
         try:
@@ -72,8 +72,17 @@ def _get(path, binary=False):
                 return data if binary else json.loads(data)
         except urllib.error.HTTPError as e:
             last = e
+            try:
+                detalle = e.read().decode("utf-8", "replace")[:300]
+            except Exception:
+                detalle = ""
+            last_msg = f"Supabase respondió {e.code} en {path.split('?')[0]}: {detalle}"
             if e.code not in (401, 403):
+                print(last_msg)
                 raise
+    print(last_msg)
+    if last.code == 401:
+        print("→ La clave secreta no es válida: puede estar mal copiada, incompleta o haber sido borrada en Supabase.")
     raise last
 
 
@@ -150,6 +159,14 @@ ANCHO_TURNOS = [16, 12, 7, 12, 7, 24, 16, 12, 9, 12, 12, 12, 12, 12, 16, 26, 20,
 def main():
     if not KEY:
         sys.exit("Falta SUPABASE_SECRET_KEY")
+    # Chequeos de la clave sin mostrarla.
+    if "•" in KEY or "*" in KEY:
+        sys.exit("La clave tiene puntitos o asteriscos: se copió la versión oculta. Copiala con el botón de copiar de Supabase.")
+    if KEY.startswith("sb_publishable_"):
+        sys.exit("Esa es la clave PÚBLICA (sb_publishable_). Hace falta la SECRETA, la que empieza con sb_secret_.")
+    if not (KEY.startswith("sb_secret_") or KEY.startswith("eyJ")):
+        sys.exit("La clave no tiene el formato esperado: tiene que empezar con sb_secret_.")
+    print(f"Clave secreta con formato correcto ({len(KEY)} caracteres).")
     y, m = mes_objetivo()
     ini = dt.date(y, m, 1)
     fin_mes = (ini.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
@@ -163,6 +180,10 @@ def main():
         familia = tabla("members", "created_at")
     except Exception:
         familia = []
+    try:
+        gastos = tabla("gastos", "fecha")
+    except Exception:
+        gastos = []
     qn = {q["id"]: q["nombre"] for q in quintas}
     res_id = {r["id"]: r for r in reservas}
 
@@ -195,6 +216,12 @@ def main():
     dep_en_mano = sum(float(r.get("deposito") or 0) for r in reservas
                       if r.get("deposito_estado") == "cobrado" and r.get("estado") != "cancelada")
 
+    gas_mes = [g for g in gastos if ini <= f(g["fecha"]) <= fin_mes]
+    total_gastos = sum(float(g["monto"]) for g in gas_mes)
+    por_cat = Counter()
+    for g in gas_mes:
+        por_cat[g["categoria"]] += float(g["monto"])
+
     filas_resumen = [
         ["Turnos confirmados en el mes", len(conf)],
         *[[f"Días ocupados · {qn.get(q, '')}", len(s)] for q, s in dias.items()],
@@ -202,6 +229,9 @@ def main():
         ["Cobrado en el mes (señas y saldos)", cobrado],
         *[[f"   · {k}", v] for k, v in medios.most_common()],
         ["Falta cobrar de turnos del mes", sum(x for _, x in falta)],
+        ["Gastos del mes", total_gastos],
+        *[[f"   · {k}", v] for k, v in por_cat.most_common()],
+        ["Ganancia (facturado − gastos)", facturado - total_gastos],
         ["Depósitos cobrados en el mes", dep_in],
         ["Depósitos devueltos en el mes", dep_out],
         ["Depósitos en mano hoy (para devolver)", dep_en_mano],
@@ -219,6 +249,9 @@ def main():
            CONC.get(p["concepto"], p["concepto"]), MED.get(p["medio"], p["medio"]), float(p["monto"]),
            "Sí (en el zip)" if p.get("archivo") else "No", p.get("nota", "")] for p in pag_mes],
          [12, 24, 12, 18, 16, 12, 16, 30])
+    hoja(wb, "Gastos del mes", ["Fecha", "Qué", "Monto", "Quinta", "Fijo", "Detalle"],
+         [[f(g["fecha"]), g["categoria"], float(g["monto"]), qn.get(g.get("quinta_id"), "General"), "Sí" if g.get("fijo") else "No", g.get("nota", "")] for g in gas_mes],
+         [12, 26, 12, 18, 6, 30])
     b_mes = io.BytesIO(); wb.save(b_mes)
 
     # Copia completa
@@ -229,6 +262,9 @@ def main():
            CONC.get(p["concepto"], p["concepto"]), MED.get(p["medio"], p["medio"]), float(p["monto"]),
            p.get("archivo", ""), p.get("nota", ""), p.get("creado_por", "")] for p in pagos],
          [12, 24, 12, 18, 16, 12, 40, 30, 24])
+    hoja(wb2, "Gastos", ["Fecha", "Qué", "Monto", "Quinta", "Fijo", "Detalle", "Archivo"],
+         [[f(g["fecha"]), g["categoria"], float(g["monto"]), qn.get(g.get("quinta_id"), "General"), "Sí" if g.get("fijo") else "No", g.get("nota", ""), g.get("archivo", "")] for g in gastos],
+         [12, 26, 12, 18, 6, 30, 30])
     hoja(wb2, "Quintas", ["Quinta", "Estado", "Orden"], [[q["nombre"], q["estado"], q["orden"]] for q in quintas], [24, 14, 8])
     if familia:
         hoja(wb2, "Familia", ["Nombre", "Mail", "Permiso"], [[x.get("nombre", ""), x["email"], x["role"]] for x in familia], [20, 32, 14])
@@ -237,6 +273,16 @@ def main():
     # Comprobantes del mes
     b_zip, n_comp, fallidos = io.BytesIO(), 0, []
     with zipfile.ZipFile(b_zip, "w", zipfile.ZIP_DEFLATED) as z:
+        for g in gas_mes:
+            if not g.get("archivo"):
+                continue
+            ext = g["archivo"].rsplit(".", 1)[-1]
+            nom = "".join(c for c in f"Gasto {g['fecha']} {g['categoria']} {int(float(g['monto']))}.{ext}" if c.isalnum() or c in " .-_áéíóúÁÉÍÓÚñÑ").strip()
+            try:
+                z.writestr(nom, archivo(g["archivo"]))
+                n_comp += 1
+            except Exception as e:
+                fallidos.append(f"{nom} ({e})")
         for p in pag_mes:
             if not p.get("archivo"):
                 continue

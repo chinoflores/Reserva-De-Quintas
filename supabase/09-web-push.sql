@@ -23,13 +23,16 @@ drop function if exists public.aviso_diario();
 drop function if exists public.probar_aviso();
 drop function if exists public.avisar(text, text, int);
 drop function if exists public.dia_corto(date);
-delete from public.ajustes where clave = 'ntfy_topic';
+do $$ begin
+  if to_regclass('public.ajustes') is not null then delete from public.ajustes where clave = 'ntfy_topic'; end if;
+end $$;
 
 -- ---------- Configuración privada (nadie de afuera la puede leer) ----------
 create schema if not exists privado;
 revoke all on schema privado from public, anon, authenticated;
 create table if not exists privado.config (clave text primary key, valor text not null);
 revoke all on privado.config from public, anon, authenticated;
+alter table privado.config enable row level security;   -- capa extra: nadie la lee salvo la función interna
 insert into privado.config values
   ('aviso_secret', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')),
   ('funcion_url', 'https://cpxfnlzswylrixxfhdtw.supabase.co/functions/v1/avisos')

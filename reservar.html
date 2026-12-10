@@ -89,6 +89,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--green);outline-o
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .err{background:#fde8e6;color:var(--danger);border-radius:10px;padding:10px 14px;font-size:15px;margin-bottom:12px}
 .fine{font-size:14px;color:var(--mute);margin:10px 0 0}
+.acepto{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:4px 0 14px}
+.acepto input{width:22px;height:22px;min-height:0;margin:2px 0 0;flex:none;accent-color:var(--green)}
+.acepto a{color:var(--green)}
 .done{text-align:left}
 .done h3{color:var(--green)}
 .info{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));padding-block:28px 40px;border-top:1px solid var(--line)}
@@ -162,6 +165,7 @@ footer a{color:#fff}
           <label>¿Cómo nos encontraste?<select id="f_o"><option value="">Elegí</option><option>Facebook Marketplace</option><option>Mercado Libre</option><option>Recomendación</option><option>Ya vino antes</option><option>Otro</option></select></label>
           <label>Algo más que quieras contarnos<textarea id="f_msg" maxlength="600"></textarea></label>
           <label class="hp" aria-hidden="true">No completar<input id="f_web" tabindex="-1" autocomplete="off"></label>
+          <label class="acepto"><input type="checkbox" id="f_ok"> <span>Leí y acepto el <a href="reglamento.html" target="_blank" rel="noopener">reglamento de la quinta</a>.</span></label>
           <div class="err" id="fErr" hidden></div>
           <button class="btn green" type="submit" id="fBtn" style="width:100%">Enviar pedido</button>
           <p class="fine">Todavía no pagás nada. Te escribimos para confirmar y coordinar la seña y el depósito. La fecha queda reservada cuando se paga la seña.</p>
@@ -194,7 +198,7 @@ footer a{color:#fff}
   <div id="iDep"><b>Depósito de garantía</b><p id="iDepTxt"></p></div>
 </div></div>
 
-<footer class="pad"><div class="wrap">Beccar, provincia de Buenos Aires · <a href="privacidad.html">Privacidad</a></div></footer>
+<footer class="pad"><div class="wrap">Beccar, provincia de Buenos Aires · <a href="reglamento.html">Reglamento</a> · <a href="privacidad.html">Privacidad</a></div></footer>
 
 <div class="lb" id="lb" hidden><img id="lbImg" alt=""><p id="lbTxt"></p><button type="button" id="lbX" aria-label="Cerrar">×</button></div>
 
@@ -332,10 +336,11 @@ $('#f').onsubmit = async ev => {
   if (tel.replace(/\D/g, '').length < 8) return err(ERR.telefono_invalido);
   const otro = $('#f_h').value === 'otro';
   if (otro && !$('#f_ho').value.trim()) return err('Contanos qué horario necesitás.');
+  if (!$('#f_ok').checked) return err('Para enviar el pedido tenés que aceptar el reglamento.');
   $('#fBtn').disabled = true; $('#fBtn').textContent = 'Enviando…'; $('#fErr').hidden = true;
   const args = { p_quinta: st.q.id, p_fecha: st.sel, p_nombre: nombre, p_telefono: tel, p_dni: $('#f_dni').value.trim(),
     p_personas: +$('#f_p').value || 0, p_motivo: $('#f_m').value, p_origen: $('#f_o').value,
-    p_horario: otro ? $('#f_ho').value.trim() : '', p_mensaje: $('#f_msg').value.trim() };
+    p_horario: otro ? $('#f_ho').value.trim() : '', p_mensaje: ['Aceptó el reglamento.', $('#f_msg').value.trim()].filter(Boolean).join(' ') };
   const { error } = sb ? await sb.rpc('solicitar_turno', args) : { error: { message: 'sin_conexion' } };
   $('#fBtn').disabled = false; $('#fBtn').textContent = 'Enviar pedido';
   if (error) {
